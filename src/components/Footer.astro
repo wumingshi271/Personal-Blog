@@ -1,0 +1,18 @@
+---
+import config from "@/config";
+import IconRss from "@/assets/icons/IconRss.svg";
+import { getAssetPath } from "@/utils/withBase";
+
+interface Props {
+  noMarginTop?: boolean;
+}
+---
+
+<footer class="app-layout mt-auto">
+  <div class="journal-footer">
+    <span>© {new Date().getFullYear()} {config.site.author}</span>
+    <a href={getAssetPath("rss.xml")}
+      ><IconRss width={16} height={16} /> RSS 订阅</a
+    >
+  </div>
+</footer>

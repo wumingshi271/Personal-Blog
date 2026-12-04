@@ -1,0 +1,35 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { getRelativeLocaleUrl } from "astro:i18n";
+import { getPostUrl } from "@/utils/getPostPaths";
+import { slugifyStr } from "@/utils/slugify";
+import config from "@/config";
+import Datetime from "./Datetime.astro";
+
+type Props = { variant?: "h2" | "h3" } & CollectionEntry<"posts">;
+const { variant: Heading = "h2", id, data, filePath } = Astro.props;
+const url = getPostUrl(id, filePath, config.site.lang);
+---
+
+<li class="entry">
+  <div class="entry-meta">
+    <Datetime {...data} />
+    {
+      data.tags.map(tag => (
+        <a
+          href={getRelativeLocaleUrl(
+            config.site.lang,
+            "tags/" + slugifyStr(tag)
+          )}
+        >
+          {tag}
+        </a>
+      ))
+    }
+  </div>
+  <Heading><a href={url}>{data.title}</a></Heading>
+  <p>{data.description}</p>
+  <a class="read-entry" href={url} aria-label={`阅读《${data.title}》`}
+    >阅读全文 <span aria-hidden="true">↗</span></a
+  >
+</li>
