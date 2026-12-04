@@ -1,0 +1,67 @@
+---
+import { Image } from "astro:assets";
+import { getRelativeLocaleUrl } from "astro:i18n";
+import opinionPortrait from "@/assets/opinion.jpg";
+import TerminalWindow from "./TerminalWindow.astro";
+import { getAssetPath } from "@/utils/withBase";
+import config from "@/config";
+
+type Props = {
+  hasFeatured?: boolean;
+};
+
+const { hasFeatured = false } = Astro.props;
+const locale = Astro.currentLocale ?? config.site.lang;
+---
+
+<section class="hero">
+  <TerminalWindow title={`${config.site.author}@blog: ~`} class="hero-term">
+    <p class="hero-cmd">
+      <span class="ps1" aria-hidden="true">$</span>
+      <span class="typed" style="--n: 6; --delay: 0ms;">whoami</span>
+    </p>
+    <h1 class="hero-out hero-reveal" style="--delay: 320ms;">
+      {config.site.author}<span class="hero-sub"> 的博客</span>
+    </h1>
+
+    <p class="hero-cmd">
+      <span class="ps1" aria-hidden="true">$</span>
+      <span class="typed" style="--n: 13; --delay: 520ms;">cat intro.txt</span>
+    </p>
+    <p class="hero-out hero-desc hero-reveal" style="--delay: 1200ms;">
+      {config.site.description}
+    </p>
+
+    <p class="hero-cmd">
+      <span class="ps1" aria-hidden="true">$</span>
+      <span class="typed" style="--n: 2; --delay: 1400ms;">ls</span>
+    </p>
+    <p class="hero-out ls-row hero-reveal" style="--delay: 1520ms;">
+      {hasFeatured && <a href="#featured">featured/</a>}
+      <a href="#recent-posts">recent/</a>
+      <a href={getRelativeLocaleUrl(locale, "tags")}>tags/</a>
+      <a href={getAssetPath("rss.xml")}>rss.xml</a>
+    </p>
+
+    <p class="hero-cmd hero-reveal" style="--delay: 1700ms;" aria-hidden="true">
+      <span class="ps1">$</span>
+      <span class="cursor-blink">_</span>
+    </p>
+  </TerminalWindow>
+
+  <TerminalWindow as="figure" title="avatar.jpg" class="avatar-viewer">
+    <Image
+      src={opinionPortrait}
+      alt="头像：黑塔（崩坏：星穹铁道）举手说“我有意见”"
+      width={384}
+      widths={[180, 240, 384, 576]}
+      sizes="(max-width: 48rem) min(16rem, 100vw), clamp(11rem, 22vw, 15rem)"
+      format="webp"
+      loading="eager"
+      fetchpriority="high"
+    />
+    <figcaption slot="status" class="avatar-status mono">
+      {opinionPortrait.width}×{opinionPortrait.height} · JPEG
+    </figcaption>
+  </TerminalWindow>
+</section>

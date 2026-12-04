@@ -10,9 +10,13 @@ interface Props {
 
 <footer class="app-layout mt-auto">
   <div class="journal-footer">
-    <span>© {new Date().getFullYear()} {config.site.author}</span>
-    <a href={getAssetPath("rss.xml")}
-      ><IconRss width={16} height={16} /> RSS 订阅</a
-    >
+    <span class="mono">
+      {
+        `// © ${new Date().getFullYear()} ${config.site.author} · built with Astro`
+      }
+    </span>
+    <a class="mono" href={getAssetPath("rss.xml")}>
+      <IconRss width={16} height={16} /> RSS 订阅
+    </a>
   </div>
 </footer>

@@ -2,13 +2,15 @@
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
-import LinkButton from "@/components/LinkButton.astro";
+import TerminalWindow from "@/components/TerminalWindow.astro";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import { useTranslations } from "@/i18n";
 import config from "@/config";
 
 const locale = Astro.currentLocale ?? config.site.lang;
 const t = useTranslations(locale);
+const homeUrl = getRelativeLocaleUrl(locale, "");
+const postsUrl = getRelativeLocaleUrl(locale, "posts");
 ---
 
 <Layout title={`${t.notFound.title} | ${config.site.title}`}>
@@ -16,20 +18,61 @@ const t = useTranslations(locale);
 
   <main
     id="main-content"
-    class="app-layout my-1 flex flex-1 items-center justify-center"
+    class="app-layout my-8 flex flex-1 items-center justify-center"
   >
-    <div class="mb-14 flex flex-col items-center justify-center">
-      <h1 class="text-accent text-9xl font-bold">404</h1>
-      <span aria-hidden="true"> ¯\_(ツ)_/¯ </span>
-      <p class="mt-4 text-2xl sm:text-3xl">{t.notFound.message}</p>
-      <LinkButton
-        href={getRelativeLocaleUrl(locale, "")}
-        class="my-6 text-lg underline decoration-dashed underline-offset-8"
-      >
-        {t.notFound.goHome}
-      </LinkButton>
-    </div>
+    <TerminalWindow title="bash — 404" class="w-full max-w-[40rem]">
+      <div class="mono space-y-2.5 text-sm sm:text-base">
+        <p>
+          <span class="ps1" aria-hidden="true">$</span> cd{" "}
+          <span id="nf-path">/404</span>
+        </p>
+        <p class="nf-err">
+          bash: cd: <span id="nf-path-2">/404</span>: No such file or directory
+        </p>
+
+        <h1 class="sr-only">404</h1>
+        <p
+          class="text-accent pt-3 text-4xl font-bold tracking-tight sm:text-5xl"
+          aria-hidden="true"
+        >
+          exit 404
+        </p>
+        <p class="text-muted-foreground pb-2">// {t.notFound.message}</p>
+
+        <p>
+          <span class="ps1" aria-hidden="true">$</span>{" "}
+          <a href={homeUrl} class="text-accent hover:underline">cd ~</a>{" "}
+          <span class="text-muted-foreground"># {t.notFound.goHome}</span>
+        </p>
+        <p>
+          <span class="ps1" aria-hidden="true">$</span>{" "}
+          <a href={postsUrl} class="text-accent hover:underline">ls ./posts</a>
+        </p>
+      </div>
+    </TerminalWindow>
   </main>
 
   <Footer />
 </Layout>
+
+<style>
+  .nf-err {
+    color: #f38ba8;
+  }
+  :global(html[data-theme="light"]) .nf-err {
+    color: #d20f39;
+  }
+</style>
+
+<script>
+  function updateNotFoundPath() {
+    const path = location.pathname || "/404";
+    const p1 = document.getElementById("nf-path");
+    const p2 = document.getElementById("nf-path-2");
+    if (p1) p1.textContent = path;
+    if (p2) p2.textContent = path;
+  }
+
+  updateNotFoundPath();
+  document.addEventListener("astro:page-load", updateNotFoundPath);
+</script>

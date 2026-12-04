@@ -1,11 +1,10 @@
 ---
-import { Image } from "astro:assets";
 import { getCollection } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
-import opinionPortrait from "@/assets/opinion.jpg";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
+import TerminalHero from "@/components/TerminalHero.astro";
 import Card from "@/components/Card.astro";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import config from "@/config";
@@ -25,38 +24,20 @@ const recent = posts
 <Layout>
   <Header />
   <main id="main-content" class="app-layout journal-home">
-    <section class="masthead">
-      <div>
-        <h1>
-          <span>{config.site.author}</span><br />的博客<span
-            class="ink-stop"
-            aria-hidden="true">.</span>
-        </h1>
-        <p>{config.site.description}</p>
-      </div>
-      <div class="masthead-portrait">
-        <Image
-          src={opinionPortrait}
-          alt="紫发角色举起手，配字「我有意见」"
-          width={384}
-          widths={[108, 192, 320, 384, 576]}
-          sizes="(max-width: 36rem) clamp(5.25rem, 25vw, 6.75rem), clamp(9rem, 18vw, 11.75rem)"
-          format="webp"
-          loading="eager"
-          fetchpriority="high"
-        />
-      </div>
-    </section>
+    <TerminalHero hasFeatured={featured.length > 0} />
     {
       featured.length > 0 && (
         <section id="featured" class="post-section">
           <div class="section-heading">
-            <>
-              <h2>精选文章</h2>
-              <a href={getRelativeLocaleUrl(config.site.lang, "posts")}>
-                全部文章 ›
-              </a>
-            </>
+            <h2>
+              <span class="text-accent" aria-hidden="true">
+                ##{" "}
+              </span>
+              精选文章
+            </h2>
+            <a href={getRelativeLocaleUrl(config.site.lang, "posts")}>
+              全部文章 →
+            </a>
           </div>
           <ul>
             {featured.map(post => (
@@ -70,10 +51,15 @@ const recent = posts
       recent.length > 0 && (
         <section id="recent-posts" class="post-section">
           <div class="section-heading">
-            <h2>最近更新</h2>
+            <h2>
+              <span class="text-accent" aria-hidden="true">
+                ##{" "}
+              </span>
+              最近更新
+            </h2>
             {!featured.length && (
               <a href={getRelativeLocaleUrl(config.site.lang, "posts")}>
-                全部文章 ›
+                全部文章 →
               </a>
             )}
           </div>

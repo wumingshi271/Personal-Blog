@@ -1,0 +1,20 @@
+---
+type Props = {
+  title: string;
+  as?: "div" | "figure" | "section";
+  class?: string;
+};
+
+const { title, as: Tag = "div", class: cls } = Astro.props;
+---
+
+<Tag class:list={["term-window", cls]}>
+  <div class="term-bar" aria-hidden="true">
+    <span class="term-dots"><i></i><i></i><i></i></span>
+    <span class="term-title mono">{title}</span>
+  </div>
+  <div class="term-body">
+    <slot />
+  </div>
+  <slot name="status" />
+</Tag>

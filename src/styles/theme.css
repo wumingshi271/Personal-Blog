@@ -1,33 +1,54 @@
 /* Register design tokens for Tailwind v4 */
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
   --color-foreground: var(--foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
-  --font-app: "Inter", system-ui, "Microsoft YaHei", sans-serif;
+  --color-syntax-pink: var(--syntax-pink);
+  --color-syntax-cyan: var(--syntax-cyan);
+  --color-syntax-green: var(--syntax-green);
+  --color-syntax-yellow: var(--syntax-yellow);
+  --font-app:
+    system-ui, -apple-system, "PingFang SC", "Microsoft YaHei",
+    "Noto Sans CJK SC", sans-serif;
+  --font-mono:
+    "JetBrains Mono Variable", ui-monospace, "Cascadia Code", Consolas,
+    monospace;
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --background: #fcfbfd;
-  --accent-foreground: white;
-  --foreground: #2c2634;
-  --accent: #674c86;
-  --muted: #eeeaf3;
-  --muted-foreground: #675e70;
-  --border: #ddd7e3;
+  --background: #eff1f5;
+  --surface: #e6e9ef;
+  --foreground: #4c4f69;
+  --accent: #8839ef;
+  --accent-foreground: #ffffff;
+  --muted: #dce0e8;
+  --muted-foreground: #5c5f77;
+  --border: #ccd0da;
+  --syntax-pink: #ea76cb;
+  --syntax-cyan: #04a5e5;
+  --syntax-green: #40a02b;
+  --syntax-yellow: #df8e1d;
 }
+
 :root:not([data-theme]),
 [data-theme="dark"] {
   color-scheme: dark;
-  --background: #191720;
-  --accent-foreground: #211b2a;
-  --foreground: #f0ecf3;
-  --accent: #cab5eb;
-  --muted: #332d3d;
-  --muted-foreground: #bab1c4;
-  --border: #423b4c;
+  --background: #1e1e2e;
+  --surface: #181825;
+  --foreground: #cdd6f4;
+  --accent: #cba6f7;
+  --accent-foreground: #1e1e2e;
+  --muted: #313244;
+  --muted-foreground: #a6adc8;
+  --border: #45475a;
+  --syntax-pink: #f5c2e7;
+  --syntax-cyan: #89dceb;
+  --syntax-green: #a6e3a1;
+  --syntax-yellow: #f9e2af;
 }

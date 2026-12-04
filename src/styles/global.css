@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@fontsource-variable/jetbrains-mono";
 @import "./theme.css";
 @import "./typography.css";
 @import "./journal.css";
@@ -31,8 +32,24 @@
   @apply max-w-app mx-auto w-full px-4;
 }
 
-@utility active-nav {
-  @apply underline decoration-wavy decoration-2 underline-offset-8;
+@utility mono {
+  font-family: var(--font-mono);
+}
+
+.cursor-blink {
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cursor-blink {
+    animation: cursor-blink 1.1s steps(2, start) infinite;
+  }
+}
+
+@keyframes cursor-blink {
+  to {
+    opacity: 0;
+  }
 }
 
 :target {

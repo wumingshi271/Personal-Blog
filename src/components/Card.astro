@@ -1,35 +1,67 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
+import dayjs from "dayjs";
+import utc from "dayjs/plugin/utc";
+import timezone from "dayjs/plugin/timezone";
 import { getPostUrl } from "@/utils/getPostPaths";
+import { resolveTimezone } from "@/utils/resolveTimezone";
 import { slugifyStr } from "@/utils/slugify";
 import config from "@/config";
-import Datetime from "./Datetime.astro";
+
+dayjs.extend(utc);
+dayjs.extend(timezone);
+
+const TAG_COLORS = ["pink", "cyan", "green", "yellow"] as const;
+function pickColor(tag: string) {
+  let sum = 0;
+  for (let i = 0; i < tag.length; i++) sum += tag.charCodeAt(i);
+  return TAG_COLORS[sum % TAG_COLORS.length];
+}
 
 type Props = { variant?: "h2" | "h3" } & CollectionEntry<"posts">;
 const { variant: Heading = "h2", id, data, filePath } = Astro.props;
 const url = getPostUrl(id, filePath, config.site.lang);
+
+const isModified = Boolean(
+  data.modDatetime && data.modDatetime > data.pubDatetime
+);
+const datetime = dayjs(isModified ? data.modDatetime : data.pubDatetime).tz(
+  resolveTimezone(data.timezone ?? config.site.timezone)
+);
+const ymd = datetime.format("YYYY-MM-DD");
 ---
 
 <li class="entry">
-  <div class="entry-meta">
-    <Datetime {...data} />
+  <div class="entry-meta mono">
+    <time datetime={datetime.toISOString()}>{ymd}</time>
+    {isModified && <span>· upd</span>}
     {
       data.tags.map(tag => (
         <a
+          class="entry-tag"
           href={getRelativeLocaleUrl(
             config.site.lang,
             "tags/" + slugifyStr(tag)
           )}
+          style={`--tag-color: var(--syntax-${pickColor(tag)})`}
         >
+          <span class="entry-tag-hash" aria-hidden="true">
+            #
+          </span>
           {tag}
         </a>
       ))
     }
   </div>
-  <Heading><a href={url}>{data.title}</a></Heading>
-  <p>{data.description}</p>
-  <a class="read-entry" href={url} aria-label={`阅读《${data.title}》`}
-    >阅读全文 <span aria-hidden="true">↗</span></a
-  >
+  <Heading class="entry-title">
+    <span class="entry-prompt" aria-hidden="true">❯</span>
+    <a href={url}>{data.title}</a>
+  </Heading>
+  <p class="entry-desc">
+    <span aria-hidden="true">// </span>{data.description}
+  </p>
+  <a class="read-entry mono" href={url} aria-label={`阅读《${data.title}》`}>
+    阅读全文 <span aria-hidden="true">↗</span>
+  </a>
 </li>

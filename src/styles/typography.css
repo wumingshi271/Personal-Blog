@@ -13,8 +13,19 @@
       @apply text-foreground mb-3;
     }
 
-    h3 {
-      @apply italic;
+    h2::before,
+    h3::before {
+      font-family: var(--font-mono);
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    h2::before {
+      content: "## " / "";
+    }
+
+    h3::before {
+      content: "### " / "";
     }
 
     p,
@@ -28,7 +39,7 @@
     }
 
     a {
-      @apply text-foreground hover:text-accent wrap-break-word decoration-dashed underline-offset-4 focus-visible:no-underline;
+      @apply text-accent wrap-break-word underline decoration-1 underline-offset-4 hover:decoration-2 focus-visible:no-underline;
     }
 
     ul {
@@ -44,7 +55,7 @@
     }
 
     img {
-      @apply border-border mx-auto border;
+      @apply border-border mx-auto rounded-md border;
     }
 
     img[role="button"] {
@@ -93,16 +104,19 @@
       }
     }
 
-    code {
-      @apply bg-muted/75 text-foreground rounded p-1 wrap-break-word before:content-none after:content-none;
+    :not(pre) > code {
+      @apply bg-surface text-syntax-pink rounded px-1.5 py-0.5 wrap-break-word before:content-none after:content-none;
+      font-family: var(--font-mono);
+      font-size: 0.875em;
     }
 
     .astro-code code {
-      @apply flex-[1_0_100%] bg-inherit p-0;
+      @apply flex-[1_0_100%] bg-transparent p-0 text-inherit;
+      font-family: var(--font-mono);
     }
 
     blockquote {
-      @apply border-s-accent/80 wrap-break-word opacity-80;
+      @apply border-s-accent bg-surface rounded-r border-s-3 px-4 py-2 not-italic;
     }
 
     details:not(.callout) {
@@ -118,9 +132,51 @@
     }
   }
 
+  html[data-theme="light"] .app-prose :not(pre) > code {
+    color: var(--accent);
+  }
+
   /* ===== Code Blocks & Syntax Highlighting ===== */
   .astro-code {
-    @apply outline-border flex border bg-(--shiki-light-bg) text-(--shiki-light) [&_span]:text-(--shiki-light);
+    @apply outline-border relative flex rounded-[0.6rem] border bg-(--shiki-light-bg) pt-[2.6rem] text-(--shiki-light) [&_span]:text-(--shiki-light);
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+  }
+
+  .astro-code::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 2rem;
+    border-bottom: 1px solid var(--border);
+    background-image:
+      radial-gradient(circle, #f38ba8 0.31rem, transparent 0.34rem),
+      radial-gradient(circle, #f9e2af 0.31rem, transparent 0.34rem),
+      radial-gradient(circle, #a6e3a1 0.31rem, transparent 0.34rem);
+    background-size: 0.8rem 0.8rem;
+    background-position:
+      0.8rem 0.6rem,
+      1.85rem 0.6rem,
+      2.9rem 0.6rem;
+    background-repeat: no-repeat;
+    pointer-events: none;
+  }
+
+  .astro-code .code-filename {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    height: 2rem;
+    line-height: 2rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+    max-width: calc(100% - 9rem);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
   }
 
   html[data-theme="dark"] .astro-code {

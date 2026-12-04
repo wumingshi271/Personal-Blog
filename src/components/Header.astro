@@ -1,5 +1,7 @@
 ---
+import { Image } from "astro:assets";
 import { getRelativeLocaleUrl } from "astro:i18n";
+import avatar from "@/assets/opinion.jpg";
 import IconUnderline from "@/assets/icons/IconUnderline.svg";
 import IconMenuDeep from "@/assets/icons/IconMenuDeep.svg";
 import IconArchive from "@/assets/icons/IconArchive.svg";
@@ -48,9 +50,24 @@ const isActive = (path: string) => {
   >
     <a
       href={getRelativeLocaleUrl(locale, "")}
-      class="col-start-1 row-start-1 inline-flex min-h-11 w-fit items-center text-xl leading-none font-semibold whitespace-nowrap max-[22rem]:text-base md:text-2xl"
+      class="col-start-1 row-start-1 inline-flex min-h-11 w-fit items-center gap-2.5 text-lg leading-none font-semibold whitespace-nowrap max-[22rem]:text-sm md:text-xl"
     >
-      <span class="brand-mark" aria-hidden="true">w.</span> {site.author}
+      <span class="header-avatar-wrap" aria-hidden="true">
+        <Image
+          src={avatar}
+          alt=""
+          width={64}
+          height={64}
+          widths={[64, 96]}
+          format="webp"
+          class="header-avatar"
+        />
+      </span>
+      <span class="mono"
+        ><span class="text-muted-foreground">~/</span>{site.author}{" "}<span
+          class="text-accent">$</span
+        ><span class="cursor-blink" aria-hidden="true">_</span></span
+      >
     </a>
     <button
       id="menu-btn"
@@ -71,31 +88,40 @@ const isActive = (path: string) => {
     >
       <ul
         id="menu-items"
-        class="[&>li>a]:hover:text-accent border-border mt-3 hidden grid-cols-2 items-center gap-1 border-t pt-3 md:mt-0 md:flex md:gap-x-3 md:border-0 md:pt-0 md:[&>li]:h-8 [&>li>a]:block [&>li>a]:px-3 [&>li>a]:py-2.5 [&>li>a]:text-center [&>li>a]:font-medium md:[&>li>a]:px-2 md:[&>li>a]:py-1"
+        class="mono [&>li>a]:hover:text-accent border-border mt-3 hidden grid-cols-2 items-center gap-1 border-t pt-3 text-sm md:mt-0 md:flex md:gap-x-3 md:border-0 md:pt-0 md:[&>li]:h-8 [&>li>a]:block [&>li>a]:px-3 [&>li>a]:py-2.5 [&>li>a]:text-center [&>li>a]:font-medium md:[&>li>a]:px-2 md:[&>li>a]:py-1"
       >
-        <li><a href={getRelativeLocaleUrl(locale, "")} class:list={{ "active-nav": currentPath === "/" }}>{t.nav.home}</a></li>
+        <li>
+          <a
+            href={getRelativeLocaleUrl(locale, "")}
+            class:list={["nav-link", { "active-nav": currentPath === "/" }]}
+            aria-label={t.nav.home}>~/</a
+          >
+        </li>
         <li>
           <a
             href={getRelativeLocaleUrl(locale, "posts")}
-            class:list={{ "active-nav": isActive("/posts") }}
+            class:list={["nav-link", { "active-nav": isActive("/posts") }]}
+            aria-label={t.nav.posts}
           >
-            {t.nav.posts}
+            ./posts
           </a>
         </li>
         <li>
           <a
             href={getRelativeLocaleUrl(locale, "tags")}
-            class:list={{ "active-nav": isActive("/tags") }}
+            class:list={["nav-link", { "active-nav": isActive("/tags") }]}
+            aria-label={t.nav.tags}
           >
-            {t.nav.tags}
+            ./tags
           </a>
         </li>
         <li>
           <a
             href={getRelativeLocaleUrl(locale, "about")}
-            class:list={{ "active-nav": isActive("/about") }}
+            class:list={["nav-link", { "active-nav": isActive("/about") }]}
+            aria-label={t.nav.about}
           >
-            {t.nav.about}
+            ./about
           </a>
         </li>
         {
@@ -127,7 +153,10 @@ const isActive = (path: string) => {
             <li>
               <LinkButton
                 href={getRelativeLocaleUrl(locale, "search")}
-                class:list={["focus-outline md:relative md:size-8", { "active-nav": isActive("/search") }]}
+                class:list={[
+                  "focus-outline md:relative md:size-8",
+                  { "active-nav": isActive("/search") },
+                ]}
                 title={t.nav.search}
                 aria-label={t.nav.search}
               >
@@ -157,8 +186,12 @@ const isActive = (path: string) => {
           class="theme-switch focus-outline col-start-3 row-start-1 grid min-h-11 place-items-center rounded-full"
         >
           <span class="theme-track" aria-hidden="true">
-            <span class="theme-sun"><IconSunHigh width="16" height="16" /></span>
-            <span class="theme-moon"><IconMoon width="16" height="16" /></span>
+            <span class="theme-sun">
+              <IconSunHigh width="16" height="16" />
+            </span>
+            <span class="theme-moon">
+              <IconMoon width="16" height="16" />
+            </span>
           </span>
         </button>
       )
