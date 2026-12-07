@@ -7,10 +7,11 @@ import { getAssetPath } from "@/utils/withBase";
 import config from "@/config";
 
 type Props = {
-  hasFeatured?: boolean;
+  hasFeatured: boolean;
+  hasRecent: boolean;
 };
 
-const { hasFeatured = false } = Astro.props;
+const { hasFeatured, hasRecent } = Astro.props;
 const locale = Astro.currentLocale ?? config.site.lang;
 ---
 
@@ -18,34 +19,37 @@ const locale = Astro.currentLocale ?? config.site.lang;
   <TerminalWindow title={`${config.site.author}@blog: ~`} class="hero-term">
     <p class="hero-cmd">
       <span class="ps1" aria-hidden="true">$</span>
-      <span class="typed" style="--n: 6; --delay: 0ms;">whoami</span>
+      <span class="typed">whoami</span>
     </p>
-    <h1 class="hero-out hero-reveal" style="--delay: 320ms;">
+    <h1 class="hero-out">
       {config.site.author}<span class="hero-sub"> 的博客</span>
     </h1>
 
     <p class="hero-cmd">
       <span class="ps1" aria-hidden="true">$</span>
-      <span class="typed" style="--n: 13; --delay: 520ms;">cat intro.txt</span>
+      <span>cat intro.txt</span>
     </p>
-    <p class="hero-out hero-desc hero-reveal" style="--delay: 1200ms;">
+    <p class="hero-out hero-desc">
       {config.site.description}
     </p>
 
     <p class="hero-cmd">
       <span class="ps1" aria-hidden="true">$</span>
-      <span class="typed" style="--n: 2; --delay: 1400ms;">ls</span>
+      <span>ls</span>
     </p>
-    <p class="hero-out ls-row hero-reveal" style="--delay: 1520ms;">
+    <p class="hero-out ls-row">
+      <a href={getRelativeLocaleUrl(locale, "posts")} aria-label="全部文章"
+        >./posts</a
+      >
       {hasFeatured && <a href="#featured">featured/</a>}
-      <a href="#recent-posts">recent/</a>
+      {hasRecent && <a href="#recent-posts">recent/</a>}
       <a href={getRelativeLocaleUrl(locale, "tags")}>tags/</a>
       <a href={getAssetPath("rss.xml")}>rss.xml</a>
     </p>
 
-    <p class="hero-cmd hero-reveal" style="--delay: 1700ms;" aria-hidden="true">
+    <p class="hero-cmd hero-prompt" aria-hidden="true">
       <span class="ps1">$</span>
-      <span class="cursor-blink">_</span>
+      <span>_</span>
     </p>
   </TerminalWindow>
 
@@ -55,10 +59,9 @@ const locale = Astro.currentLocale ?? config.site.lang;
       alt="头像：黑塔（崩坏：星穹铁道）举手说“我有意见”"
       width={384}
       widths={[180, 240, 384, 576]}
-      sizes="(max-width: 48rem) min(16rem, 100vw), clamp(11rem, 22vw, 15rem)"
+      sizes="clamp(11rem, 22vw, 15rem)"
       format="webp"
-      loading="eager"
-      fetchpriority="high"
+      loading="lazy"
     />
     <figcaption slot="status" class="avatar-status mono">
       {opinionPortrait.width}×{opinionPortrait.height} · JPEG

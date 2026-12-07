@@ -1,5 +1,6 @@
 ---
 import { getEntry, render } from "astro:content";
+import { getRelativeLocaleUrl } from "astro:i18n";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Breadcrumb from "@/components/Breadcrumb.astro";
@@ -16,6 +17,10 @@ if (!about) {
 }
 
 const { Content } = await render(about);
+const postsUrl = getRelativeLocaleUrl(
+  Astro.currentLocale ?? config.site.lang,
+  "posts"
+);
 ---
 
 <Layout
@@ -30,6 +35,7 @@ const { Content } = await render(about);
 
   <Main pageTitle={about.data.title} class="app-prose">
     <Content />
+    <p><a href={postsUrl}>全部文章</a></p>
   </Main>
 
   <Footer />
