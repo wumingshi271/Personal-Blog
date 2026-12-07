@@ -1,6 +1,10 @@
 ---
 title: 关于
-description: 关于 wumingshi271 的博客。
+description: 了解 wumingshi271 的博客写什么，以及从哪里开始读。
 ---
 
-这里是 wumingshi271 的博客。我把技术记录、项目复盘和随笔放在一起，方便按时间回看。首页的精选由我手动挑选，也可以通过标签找到同一主题的文章。
+这里是 wumingshi271 的博客。我把技术记录、项目复盘和随笔放在这里，记下遇到的问题、做过的取舍和最后的验证结果。
+
+第一次来，可以从首页的精选开始，也可以按发表时间浏览全部文章。
+
+[GitHub · wumingshi271](https://github.com/wumingshi271)

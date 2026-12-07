@@ -217,26 +217,14 @@ header a {
   .typed {
     overflow: hidden;
     white-space: nowrap;
-    width: calc(var(--n) * 1ch);
-    animation: hero-type calc(var(--n) * 55ms) steps(var(--n)) var(--delay, 0ms)
-      both;
-  }
-
-  .hero-reveal {
-    animation: hero-fade 240ms ease-out var(--delay, 0ms) both;
+    width: 6ch;
+    animation: hero-type 330ms steps(6) both;
   }
 }
 
 @keyframes hero-type {
   from {
     width: 0;
-  }
-}
-
-@keyframes hero-fade {
-  from {
-    opacity: 0;
-    transform: translateY(2px);
   }
 }
 
@@ -388,11 +376,12 @@ header a {
 @media (max-width: 48rem) {
   .hero {
     grid-template-columns: 1fr;
+    padding-block: 1.25rem;
   }
 
+  .hero-prompt,
   .avatar-viewer {
-    width: min(16rem, 100%);
-    justify-self: center;
+    display: none;
   }
 }
 

@@ -24,7 +24,10 @@ const recent = posts
 <Layout>
   <Header />
   <main id="main-content" class="app-layout journal-home">
-    <TerminalHero hasFeatured={featured.length > 0} />
+    <TerminalHero
+      hasFeatured={featured.length > 0}
+      hasRecent={recent.length > 0}
+    />
     {
       featured.length > 0 && (
         <section id="featured" class="post-section">
