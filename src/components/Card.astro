@@ -33,6 +33,13 @@ const ymd = datetime.format("YYYY-MM-DD");
 ---
 
 <li class="entry">
+  <Heading class="entry-title">
+    <span class="entry-prompt" aria-hidden="true">❯</span>
+    <a href={url}>{data.title}</a>
+  </Heading>
+  <p class="entry-desc">
+    <span aria-hidden="true">// </span>{data.description}
+  </p>
   <div class="entry-meta mono">
     <time datetime={datetime.toISOString()}>{ymd}</time>
     {isModified && <span>· upd</span>}
@@ -54,13 +61,6 @@ const ymd = datetime.format("YYYY-MM-DD");
       ))
     }
   </div>
-  <Heading class="entry-title">
-    <span class="entry-prompt" aria-hidden="true">❯</span>
-    <a href={url}>{data.title}</a>
-  </Heading>
-  <p class="entry-desc">
-    <span aria-hidden="true">// </span>{data.description}
-  </p>
   <a class="read-entry mono" href={url} aria-label={`阅读《${data.title}》`}>
     阅读全文 <span aria-hidden="true">↗</span>
   </a>
