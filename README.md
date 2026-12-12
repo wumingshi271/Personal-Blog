@@ -48,6 +48,26 @@ draft: true
 - `featured: true` 把文章放到首页精选。其余文章按最近修改或发表时间进入「最近更新」；「全部文章」始终按首次发表时间倒序排列。
 - 插图可放入 `src/assets/images/`，在上述文章中写 `![实验装置的正面照片](../../assets/images/setup.jpg)`。该相对路径从文章文件所在目录起算，Astro 会随构建输出图片，部署到仓库子路径时仍然有效。
 
+## 系列、导读和文章分享图
+
+在文章开头的 YAML 中可以按需加入下列字段。
+
+```yaml
+series: { name: 建站笔记, order: 2 }
+related:
+  id: why-astropaper
+  reason: 为什么可以单独调整首页，还能继续用 Markdown 写文章？
+ogHighlight: 939 → 561 px
+```
+
+- 同一系列用相同的 `name` 和不同的正整数 `order`。至少有两篇公开文章时，文末自动显示顺序和当前进度。
+- `related.id` 填目标文章相对 `src/content/posts/` 的内容 ID，省略扩展名。推荐理由会合并到同一目标的系列或相邻导航。自己、草稿和不存在的目标会被忽略。
+- 构建时为公开文章生成 1200 × 630 的 `index.png`，默认用标题和标签。可用 `ogHighlight` 替换标签，或用 `ogImage` 指定自己的图片。放在 `public/` 下的图片写成 `/cover.png`，放在源码目录的图片写成 `../../assets/images/mobile-after.png`。字体只在生成 PNG 时使用。首页等普通页面沿用 `public/cover.png`。
+- 在包含两列的 Markdown 表格外包一层 `<div data-screen-comparison>` 和 `</div>`，表格前后各留一行空行。第一行为表头，下一行放两幅等比例图片，再下一行写图注。手机默认显示右图，禁用脚本时两张图均保留。可直接参考[首屏复盘](src/content/posts/mobile-first-screen.md)。
+- 给代码块标注文件名时，在语言名后追加 `file="journal.css"`。超出可用宽度的代码才会显示折行开关。长日志可以用原生 `<details>` 和 `<summary>` 收起。
+
+运行 `pnpm test` 检查文章之间的导航和去重规则，运行 `pnpm build` 检查类型、生成静态页面与搜索索引。
+
 ## 发布到 GitHub Pages
 
 1. 将项目源码（含 `pnpm-lock.yaml`、`.node-version` 和 `.github/workflows/pages.yml`）推送到目标 GitHub 仓库的 `main` 分支。

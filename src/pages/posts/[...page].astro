@@ -31,7 +31,7 @@ const t = useTranslations(locale);
   <Main pageTitle={t.pages.postsTitle} pageDesc={t.pages.postsDesc}>
     {page.data.length === 0 && <p>暂时还没有公开文章。</p>}
     <ul>
-      {page.data.map(data => <Card {...data} />)}
+      {page.data.map(data => <Card {...data} context="posts" />)}
     </ul>
   </Main>
 

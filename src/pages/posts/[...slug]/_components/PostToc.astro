@@ -15,21 +15,29 @@ const items = buildTocTree(headings);
 
 {
   hasToc(headings) && (
-    <aside class="toc-side" data-pagefind-ignore>
-      <a href="#article" class="toc-skip">
-        {t.a11y.skipTableOfContents}
-      </a>
-      <nav aria-labelledby="toc-side-label" data-toc-nav>
-        <h2 id="toc-side-label" class="toc-label">
-          {label}
-        </h2>
-        <TocList items={items} />
-        <button type="button" class="toc-back-to-top" data-back-to-top>
-          <IconArrowNarrowUp class="size-4" aria-hidden="true" />
-          {t.post.backToTop}
-        </button>
-      </nav>
-    </aside>
+    <>
+      <details class="toc-mobile" data-pagefind-ignore>
+        <summary id="article-toc">本文目录 · {items.length} 节</summary>
+        <nav aria-label={label} data-toc-nav>
+          <TocList items={items} />
+        </nav>
+      </details>
+      <aside class="toc-side" data-pagefind-ignore>
+        <a href="#article" class="toc-skip">
+          {t.a11y.skipTableOfContents}
+        </a>
+        <nav aria-labelledby="toc-side-label" data-toc-nav>
+          <h2 id="toc-side-label" class="toc-label">
+            {label}
+          </h2>
+          <TocList items={items} />
+          <button type="button" class="toc-back-to-top" data-back-to-top>
+            <IconArrowNarrowUp class="size-4" aria-hidden="true" />
+            {t.post.backToTop}
+          </button>
+        </nav>
+      </aside>
+    </>
   )
 }
 
@@ -121,6 +129,39 @@ const items = buildTocTree(headings);
 <style is:global>
   .post-body {
     position: relative;
+  }
+
+  .toc-mobile {
+    display: none;
+    margin-block-end: 1.5rem;
+    border-block: 1px dashed var(--color-border);
+  }
+  .toc-mobile summary {
+    padding-block: 0.7rem;
+    color: var(--color-accent);
+    cursor: pointer;
+  }
+  .toc-mobile nav {
+    margin-block-end: 0.75rem;
+    padding-inline-start: 0.75rem;
+  }
+  .toc-mobile ol {
+    padding-inline-start: 0.75rem;
+  }
+  .toc-mobile nav a {
+    display: inline-block;
+    padding-block: 0.35rem;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 54rem) {
+    .toc-mobile {
+      display: block;
+    }
+  }
+  @media (54rem < width < 80rem) {
+    .post-body:not([data-has-floating-toc]) .toc-mobile {
+      display: block;
+    }
   }
 
   /* ---- list look (side, popover) ---- */

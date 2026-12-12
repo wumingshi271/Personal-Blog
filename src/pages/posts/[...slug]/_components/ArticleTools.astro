@@ -1,0 +1,231 @@
+<div
+  id="post-progress"
+  class="pointer-events-none fixed inset-x-0 top-0 z-10 h-1"
+  aria-hidden="true"
+>
+  <div class="from-accent to-syntax-pink h-full w-0 bg-linear-to-r"></div>
+</div>
+
+<script>
+  import { initLightbox } from "@/scripts/postLightbox";
+
+  let teardown: (() => void) | undefined;
+
+  function initArticleTools() {
+    teardown?.();
+    const article = document.getElementById("article");
+    if (!article) return;
+    const cleanupLightbox = initLightbox(article);
+    const events = new AbortController();
+    const { signal } = events;
+
+    for (const heading of article.querySelectorAll<HTMLElement>(
+      ":is(h2,h3,h4,h5,h6)[id]"
+    )) {
+      if (heading.querySelector(".heading-link")) continue;
+      const link = document.createElement("a");
+      link.href = "#" + encodeURIComponent(heading.id);
+      link.className = "heading-link";
+      link.setAttribute(
+        "aria-label",
+        `定位到「${heading.textContent?.trim()}」`
+      );
+      const mark = document.createElement("span");
+      mark.setAttribute("aria-hidden", "true");
+      mark.textContent = "#";
+      link.append(mark);
+      heading.append(link);
+    }
+
+    const progress = document.querySelector<HTMLElement>(
+      "#post-progress > div"
+    );
+    function updateProgress() {
+      const root = document.documentElement;
+      const distance = root.scrollHeight - root.clientHeight;
+      if (progress)
+        progress.style.width = `${distance > 0 ? (100 * root.scrollTop) / distance : 0}%`;
+    }
+    window.addEventListener("scroll", updateProgress, {
+      signal,
+      passive: true,
+    });
+    window.addEventListener("resize", updateProgress, { signal });
+    article.addEventListener("toggle", updateProgress, {
+      signal,
+      capture: true,
+    });
+    updateProgress();
+
+    const measurements: Array<() => void> = [];
+    let frame = 0;
+    function scheduleMeasurement() {
+      if (frame || signal.aborted) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        for (const measure of measurements) measure();
+      });
+    }
+    const widths = new WeakMap<Element, number>();
+    const observer = new ResizeObserver(entries => {
+      for (const entry of entries) {
+        const width = entry.contentRect.width;
+        if (widths.get(entry.target) !== width) {
+          widths.set(entry.target, width);
+          scheduleMeasurement();
+        }
+      }
+    });
+
+    for (const pre of article.querySelectorAll("pre")) {
+      const code = pre.querySelector("code");
+      if (!code || pre.parentElement?.classList.contains("post-code-block"))
+        continue;
+      const source = code.textContent ?? "";
+      const block = document.createElement("div");
+      block.className = "post-code-block";
+      const toolbar = document.createElement("div");
+      toolbar.className = "post-code-toolbar";
+      toolbar.setAttribute("data-pagefind-ignore", "");
+      const filename = pre.querySelector(".code-filename");
+      if (filename) toolbar.append(filename);
+      const wrap = document.createElement("button");
+      wrap.type = "button";
+      wrap.textContent = "折行";
+      wrap.hidden = true;
+      wrap.setAttribute("aria-pressed", "false");
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.textContent = "复制";
+      copy.setAttribute("aria-live", "polite");
+      toolbar.append(wrap, copy);
+      pre.before(block);
+      block.append(toolbar, pre);
+      pre.tabIndex = 0;
+
+      wrap.addEventListener(
+        "click",
+        () => {
+          const active = pre.classList.toggle("code-wrapped");
+          wrap.setAttribute("aria-pressed", String(active));
+          updateProgress();
+        },
+        { signal }
+      );
+      let feedbackTimer = 0;
+      copy.addEventListener(
+        "click",
+        async () => {
+          try {
+            await navigator.clipboard.writeText(source);
+            copy.textContent = "已复制";
+          } catch {
+            copy.textContent = "复制失败";
+          }
+          clearTimeout(feedbackTimer);
+          feedbackTimer = window.setTimeout(() => {
+            copy.textContent = "复制";
+          }, 1200);
+        },
+        { signal }
+      );
+
+      measurements.push(() => {
+        // Measure the original layout even after the reader has selected wrapping.
+        const wasWrapped = pre.classList.contains("code-wrapped");
+        if (wasWrapped) pre.classList.remove("code-wrapped");
+        const overflows = pre.scrollWidth > pre.clientWidth;
+        const wrapped = wasWrapped && overflows;
+        pre.classList.toggle("code-wrapped", wrapped);
+        wrap.hidden = !overflows;
+        wrap.setAttribute("aria-pressed", String(wrapped));
+      });
+      observer.observe(block);
+    }
+    scheduleMeasurement();
+    document.fonts.ready.then(scheduleMeasurement);
+    document.fonts.addEventListener("loadingdone", scheduleMeasurement, {
+      signal,
+    });
+    teardown = () => {
+      cleanupLightbox();
+      observer.disconnect();
+      events.abort();
+      cancelAnimationFrame(frame);
+      teardown = undefined;
+    };
+  }
+
+  document.addEventListener("astro:page-load", initArticleTools);
+  document.addEventListener("astro:before-swap", () => teardown?.());
+</script>
+
+<style is:global>
+  #article .heading-link {
+    margin-inline-start: 0.5rem;
+    text-decoration: none;
+    opacity: 0.75;
+  }
+  @media (hover: hover) {
+    #article .heading-link {
+      opacity: 0;
+    }
+    #article :hover > .heading-link,
+    #article .heading-link:focus-visible {
+      opacity: 1;
+    }
+  }
+  .post-code-block {
+    position: relative;
+    min-width: 0;
+    margin-block: 1.5em;
+  }
+  #article .post-code-block > pre {
+    margin: 0;
+    padding-block-start: 2.6rem;
+  }
+  .post-code-block > pre::before {
+    display: none;
+  }
+  .post-code-toolbar {
+    position: absolute;
+    inset: 0 1px auto;
+    z-index: 1;
+    height: 2rem;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0 0.5rem 0 4rem;
+    border-radius: 0.6rem 0.6rem 0 0;
+    color: var(--muted-foreground);
+    font: 0.75rem var(--font-mono);
+  }
+  .post-code-toolbar .code-filename {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .post-code-toolbar button {
+    position: relative;
+    flex: none;
+    min-height: 1.75rem;
+    padding-inline: 0.4rem;
+    border: 1px solid var(--border);
+    border-radius: 0.25rem;
+  }
+  .post-code-toolbar button:hover,
+  .post-code-toolbar [aria-pressed="true"] {
+    color: var(--accent);
+  }
+  #article pre.code-wrapped code,
+  #article pre.code-wrapped .line {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  #article pre.code-wrapped code {
+    min-width: 0;
+  }
+</style>

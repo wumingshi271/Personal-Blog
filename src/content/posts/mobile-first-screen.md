@@ -1,7 +1,12 @@
 ---
 title: 我怎样让手机打开博客就能看到第一篇文章
-description: 从两张同尺寸截图出发，记录我怎么给手机首屏腾出空间，又保留桌面的终端和头像。
+description: 同样是 390 × 844，首篇标题从 939px 移到 561px。手机上收起了什么，桌面为何保留？
 pubDatetime: 2026-12-12T10:52:00+08:00
+ogHighlight: 939 → 561 px
+series: { name: 建站笔记, order: 2 }
+related:
+  id: why-astropaper
+  reason: 为什么能单独改首页，还能照常用 Markdown 写文章？这个选择要从搭博客时说起。
 tags: [建站笔记, 项目复盘]
 featured: true
 draft: false
@@ -11,11 +16,16 @@ draft: false
 
 旧版首页在手机上能把我的头像展示两遍。一次在导航栏左边，另一次在 `avatar.jpg` 窗口里，连图片分辨率都能看清。至于当时博客里唯一一篇文章，得往下滑才能看到标题。
 
+两张截图里，博客都只有一篇《这个博客为什么选 AstroPaper》。同样是 390 × 844 的视口，改版前标题还在屏幕下方约 95 像素，改版后已经能看完摘要。
+
+<div data-screen-comparison>
+
 |                                      改版前                                      |                                              改版后                                               |
 | :------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------: |
 | ![改版前，终端和完整头像窗口占满手机首屏](../../assets/images/mobile-before.png) | ![改版后，导航栏保留小头像，首屏能读到精选文章的标题和摘要](../../assets/images/mobile-after.png) |
+|                               标题上沿距顶部 939px                               |                                       标题上沿距顶部 561px                                        |
 
-两张图里放的都是《这个博客为什么选 AstroPaper》。在 390 × 844 的视口里，旧版标题的上沿离页面顶部约 939 像素。往下滑 95 像素，才刚刚碰到标题。
+</div>
 
 ## 哪些内容值得留在手机首屏
 
@@ -23,7 +33,7 @@ draft: false
 
 导航栏里已经有一张小头像了。于是我把大头像留给宽屏，手机上顺便收起终端最后那行空提示符，缩短窗口上下的留白。
 
-```css
+```css file="journal.css"
 @media (max-width: 48rem) {
   .hero {
     grid-template-columns: 1fr;
@@ -37,7 +47,7 @@ draft: false
 }
 ```
 
-改完以后，终端输出的最后一行就是文章、标签和订阅入口。再往下看，紧接着就是精选文章。
+改版后的截图里，终端的最后一行是文章、标签和订阅入口。再往下看，紧接着就是精选文章。
 
 ## 如何让入口及时可用
 
@@ -45,11 +55,11 @@ draft: false
 
 我把打字效果留给了第一行的 `whoami`，让它用 330 毫秒打完。站名、简介和链接一开始就显示。系统开启「减少动态效果」时，连这六个字母也会一次出现。
 
-再看左图里的 `recent/`。当时唯一的文章进了精选，首页就没有「最近更新」这一栏。点了链接，地址栏多了一个 `#recent-posts`，页面里却找不到对应的标题。
+再看改版前截图里的 `recent/`。当时唯一的文章进了精选，首页就没有「最近更新」这一栏。点了链接，地址栏多了一个 `#recent-posts`，页面里却找不到对应的标题。
 
 现在首页把有没有最近更新传给终端组件，组件按同一个条件显示入口。
 
-```astro
+```astro file="TerminalHero.astro"
 {hasRecent && <a href="#recent-posts">recent/</a>}
 ```
 
@@ -59,11 +69,16 @@ draft: false
 
 我分别构建了 `943fa98` 和 `a7880a3` 两个版本。在 Chrome 中把视口固定为 390 × 844，选用暗色主题，开启「减少动态效果」，回到页顶，等字体加载完成后测量第一篇标题。
 
+在博客首页打开开发者工具，切到控制台，运行下面这段代码。`top` 和 `bottom` 是标题上下边缘到视口顶部的距离。`visible` 为 `true` 时，整行标题都在视口内。
+
 ```js
 await document.fonts.ready;
-const title = document.querySelector(".journal-home .entry-title");
-const { top, bottom } = title.getBoundingClientRect();
-console.log({ top, bottom, visible: top >= 0 && bottom <= innerHeight });
+const selector = ".journal-home .entry-title";
+const title = document.querySelector(selector);
+const box = title.getBoundingClientRect();
+const { top, bottom } = box;
+const visible = top >= 0 && bottom <= innerHeight;
+console.log({ top, bottom, visible });
 ```
 
 | 标题位置       | 改版前 | 改版后 |
@@ -71,6 +86,8 @@ console.log({ top, bottom, visible: top >= 0 && bottom <= innerHeight });
 | 上沿距视口顶部 |  939px |  561px |
 | 下沿距视口顶部 |  966px |  588px |
 
-整次改版让标题上移了约 378 像素。对我来说，更直观的结果是右图里连摘要和「阅读全文」都放得下，读者可以在滑动之前决定要不要点进去。
+整次改版让标题上移了约 378 像素。对我来说，更直观的结果是改版后连摘要和「阅读全文」都放得下，读者可以在滑动之前决定要不要点进去。
+
+现在打开首页，排在第一位的是这篇复盘，标题更长，文章数量和入口也变了。要复现表里的数字，得用上面两个版本和当时那篇文章。
 
 最后我又把视口缩到 320 像素宽，检查链接能不能换行、页面会不会左右滚动，再切回桌面确认两个窗口仍然并排。以后换了更长的标题，或是多出一行链接，我会重新看一遍标题下沿有没有超出屏幕。[这次改版的代码差异](https://github.com/wumingshi271/Personal-Blog/commit/a7880a37527ec94969451e8857ab844761374435)

@@ -43,8 +43,10 @@ const locale = Astro.currentLocale ?? config.site.lang;
       >
       {hasFeatured && <a href="#featured">featured/</a>}
       {hasRecent && <a href="#recent-posts">recent/</a>}
-      <a href={getRelativeLocaleUrl(locale, "tags")}>tags/</a>
-      <a href={getAssetPath("rss.xml")}>rss.xml</a>
+      <a class="ls-desktop-link" href={getRelativeLocaleUrl(locale, "tags")}
+        >tags/</a
+      >
+      <a class="ls-desktop-link" href={getAssetPath("rss.xml")}>rss.xml</a>
     </p>
 
     <p class="hero-cmd hero-prompt" aria-hidden="true">

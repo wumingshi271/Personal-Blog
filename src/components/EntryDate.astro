@@ -1,0 +1,32 @@
+---
+import type { CollectionEntry } from "astro:content";
+import dayjs from "dayjs";
+import utc from "dayjs/plugin/utc";
+import timezone from "dayjs/plugin/timezone";
+import config from "@/config";
+import { resolveTimezone } from "@/utils/resolveTimezone";
+
+dayjs.extend(utc);
+dayjs.extend(timezone);
+
+type Props = {
+  data: CollectionEntry<"posts">["data"];
+  useModified?: boolean;
+  dayOnly?: boolean;
+};
+
+const { data, useModified = false, dayOnly = false } = Astro.props;
+const modified =
+  useModified && data.modDatetime && data.modDatetime > data.pubDatetime
+    ? data.modDatetime
+    : null;
+const date = dayjs(modified ?? data.pubDatetime).tz(
+  resolveTimezone(data.timezone ?? config.site.timezone)
+);
+---
+
+<time datetime={date.toISOString()}>
+  {modified ? <span>更新 </span> : <span class="sr-only">发表于 </span>}
+  {dayOnly && <span class="sr-only">{date.format("YYYY年M月")}</span>}
+  {date.format(dayOnly ? "D日" : "YYYY-MM-DD")}
+</time>

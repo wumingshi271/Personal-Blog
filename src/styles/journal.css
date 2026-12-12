@@ -263,6 +263,10 @@ header a {
   list-style: none;
 }
 
+.entry-compact {
+  padding-block: 0.9rem;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .entry {
     transition:
@@ -326,9 +330,14 @@ header a {
 }
 
 .article-summary {
+  max-width: 45rem;
   margin-block: 1rem;
   font-size: 1.08rem;
   color: var(--muted-foreground);
+}
+
+#post-title {
+  text-wrap: balance;
 }
 
 .post-path {
@@ -395,8 +404,44 @@ header a {
   }
 
   .hero-prompt,
+  .ls-desktop-link,
   .avatar-viewer {
     display: none;
+  }
+
+  .ls-row {
+    column-gap: 0.75rem;
+  }
+
+  .entry-title a {
+    text-wrap: balance;
+  }
+}
+
+@media (max-width: 22rem) {
+  .hero-term h1 {
+    font-size: 1.5rem;
+  }
+}
+
+@media (max-width: 48rem) and (max-height: 43.75rem) {
+  .journal-home .hero {
+    padding-block: 1rem;
+  }
+
+  .journal-home .hero-term .term-body {
+    gap: 0.25rem;
+    padding-block: 0.75rem;
+  }
+
+  .journal-home .hero + .post-section {
+    padding-top: 1rem;
+  }
+}
+
+@media (width > 48rem) and (height <= 40rem) {
+  .journal-home .hero-term .term-body {
+    gap: 0.25rem;
   }
 }
 

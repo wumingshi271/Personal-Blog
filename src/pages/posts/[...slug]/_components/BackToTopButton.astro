@@ -15,6 +15,14 @@ const withToc = hasToc(headings);
 const items = withToc ? buildTocTree(headings) : [];
 ---
 
+<a
+  class="post-mobile-return"
+  href={withToc ? "#article-toc" : "#post-title"}
+  data-pagefind-ignore
+>
+  <IconArrowNarrowUp class="size-4" aria-hidden="true" />
+  {withToc ? "返回目录" : "返回文章标题"}
+</a>
 <div id="post-fab" class="post-fab" data-pagefind-ignore>
   <button
     type="button"
@@ -67,6 +75,11 @@ const items = withToc ? buildTocTree(headings) : [];
     const popover = document.getElementById("toc-popover");
     const sideToc = document.querySelector<HTMLElement>(".toc-side > nav");
     if (!fab || !button || !progress) return;
+    if (popover && typeof popover.showPopover === "function") {
+      document
+        .querySelector(".post-body")
+        ?.setAttribute("data-has-floating-toc", "");
+    }
 
     const scrollToTop = () => {
       root.scrollTop = 0;
@@ -149,6 +162,26 @@ const items = withToc ? buildTocTree(headings) : [];
 </script>
 
 <style is:global>
+  .post-mobile-return {
+    display: none;
+  }
+  @media (max-width: 54rem) {
+    .post-mobile-return {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      color: var(--color-accent);
+    }
+    #post-fab,
+    #toc-popover {
+      display: none;
+    }
+  }
+  @supports not selector(:popover-open) {
+    #post-fab:has([data-has-toc]) {
+      display: none;
+    }
+  }
   .post-fab {
     position: fixed;
     inset-block-end: 2rem;

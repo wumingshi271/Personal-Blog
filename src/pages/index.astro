@@ -6,18 +6,20 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import TerminalHero from "@/components/TerminalHero.astro";
 import Card from "@/components/Card.astro";
+import PostRow from "@/components/PostRow.astro";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import config from "@/config";
 
 const posts = getSortedPosts(await getCollection("posts"));
 const featured = posts.filter(post => post.data.featured);
+const activityTime = ({ data }: (typeof posts)[number]) =>
+  Math.max(
+    data.pubDatetime.getTime(),
+    data.modDatetime?.getTime() ?? -Infinity
+  );
 const recent = posts
   .filter(post => !post.data.featured)
-  .sort(
-    (a, b) =>
-      (b.data.modDatetime ?? b.data.pubDatetime).getTime() -
-      (a.data.modDatetime ?? a.data.pubDatetime).getTime()
-  )
+  .sort((a, b) => activityTime(b) - activityTime(a))
   .slice(0, config.posts.perIndex);
 ---
 
@@ -43,8 +45,9 @@ const recent = posts
             </a>
           </div>
           <ul>
-            {featured.map(post => (
-              <Card {...post} variant="h3" />
+            <Card {...featured[0]} context="featured" />
+            {featured.slice(1).map(post => (
+              <PostRow {post} context="featured" />
             ))}
           </ul>
         </section>
@@ -68,7 +71,7 @@ const recent = posts
           </div>
           <ul>
             {recent.map(post => (
-              <Card {...post} variant="h3" />
+              <PostRow {post} context="recent" />
             ))}
           </ul>
         </section>

@@ -16,7 +16,25 @@ const posts = defineCollection({
       featured: z.boolean().optional(),
       draft: z.boolean().optional(),
       tags: z.array(z.string()).default(["未分类"]),
-      ogImage: image().or(z.string()).optional(),
+      // Public paths and external URLs are not source files for Astro's image loader.
+      ogImage: z
+        .string()
+        .regex(/^(?:\/|https?:\/\/)/i)
+        .or(image())
+        .optional(),
+      ogHighlight: z.string().trim().min(1).optional(),
+      related: z
+        .object({
+          id: z.string().trim().min(1),
+          reason: z.string().trim().min(1),
+        })
+        .optional(),
+      series: z
+        .object({
+          name: z.string().trim().min(1),
+          order: z.number().int().positive(),
+        })
+        .optional(),
       description: z.string(),
       canonicalURL: z.string().optional(),
       hideEditPost: z.boolean().optional(),

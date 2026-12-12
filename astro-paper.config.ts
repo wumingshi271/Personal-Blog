@@ -10,5 +10,5 @@ export default defineAstroPaperConfig({
     timezone: "Asia/Singapore",
     ogImage: "cover.png",
   },
-  features: { dynamicOgImage: false, editPost: { enabled: false } },
+  features: { dynamicOgImage: true, editPost: { enabled: false } },
 });

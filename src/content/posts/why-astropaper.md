@@ -1,7 +1,12 @@
 ---
 title: 这个博客为什么选 AstroPaper
-description: 从静态生成、单栏排版到 Markdown 写作，记下搭建这个博客时的三个取舍。
+description: 一篇 Markdown 就能发布，首页可以单独改。代价是改一个错字，也得等一次构建。
 pubDatetime: 2026-11-29T00:00:00+08:00
+ogHighlight: AstroPaper · Markdown
+series: { name: 建站笔记, order: 1 }
+related:
+  id: mobile-first-screen
+  reason: 选完主题，手机上却看不到第一篇标题。两张同尺寸截图记下了这次调整。
 featured: false
 tags:
   - 建站笔记
