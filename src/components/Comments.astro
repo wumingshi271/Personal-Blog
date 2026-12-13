@@ -1,0 +1,168 @@
+---
+import config from "@/config";
+
+const comments = config.features.comments;
+const isGiscus = comments !== false && comments.provider === "giscus";
+const giscusReady =
+  isGiscus && Boolean(comments.repoId.trim() && comments.categoryId.trim());
+const discussionsUrl = isGiscus
+  ? `https://github.com/${comments.repo}/discussions`
+  : "";
+---
+
+{
+  isGiscus && (
+    <section
+      class="post-comments"
+      aria-labelledby="comments-heading"
+      data-pagefind-ignore
+    >
+      <h2 id="comments-heading" class="comments-title mono">
+        <span class="text-accent" aria-hidden="true">
+          ##{" "}
+        </span>
+        评论区
+      </h2>
+
+      {giscusReady ? (
+        <div
+          id="giscus-container"
+          class="giscus-wrap"
+          data-repo={comments.repo}
+          data-repo-id={comments.repoId}
+          data-category={comments.category}
+          data-category-id={comments.categoryId}
+          data-mapping={comments.mapping ?? "pathname"}
+          data-strict={comments.strict ? "1" : "0"}
+          data-reactions-enabled={
+            comments.reactionsEnabled === false ? "0" : "1"
+          }
+          data-emit-metadata={comments.emitMetadata ? "1" : "0"}
+          data-input-position={comments.inputPosition ?? "top"}
+          data-lang={comments.lang ?? "zh-CN"}
+        />
+      ) : (
+        <div class="term-window comments-fallback">
+          <div class="term-bar">
+            <span class="term-dots" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+            <span class="term-title mono">giscus — GitHub Discussions</span>
+          </div>
+          <div class="term-body space-y-3 text-sm">
+            <p class="text-muted-foreground">
+              欢迎在 GitHub Discussions
+              交流这篇文章的细节、补充不同环境的复现结果或提出疑问。
+            </p>
+            <p>
+              <a
+                href={discussionsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-accent mono hover:underline"
+              >
+                前往 GitHub Discussions 留言 <span aria-hidden="true">↗</span>
+              </a>
+            </p>
+            <details class="comments-setup-hint mono text-xs">
+              <summary class="text-muted-foreground hover:text-accent">
+                站长启用内嵌 Giscus 说明
+              </summary>
+              <p class="text-muted-foreground mt-2 leading-relaxed">
+                在仓库开启 Discussions 并安装 giscus App 后，前往{" "}
+                <a
+                  href="https://giscus.app/zh-CN"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-accent underline"
+                >
+                  giscus.app
+                </a>{" "}
+                获取 <code>repoId</code> 与 <code>categoryId</code>，填入{" "}
+                <code>astro-paper.config.ts</code>（或 GitHub Actions 变量{" "}
+                <code>PUBLIC_GISCUS_REPO_ID</code> /{" "}
+                <code>PUBLIC_GISCUS_CATEGORY_ID</code>）即可自动启用暗紫
+                Catppuccin 内嵌评论区。
+              </p>
+            </details>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
+
+<script>
+  import { getGiscusTheme } from "@/scripts/theme";
+
+  function mountGiscus() {
+    const container = document.getElementById("giscus-container");
+    if (!container || container.dataset.mounted === "true") return;
+    container.dataset.mounted = "true";
+
+    const theme =
+      document.documentElement.dataset.theme === "light" ? "light" : "dark";
+    const script = document.createElement("script");
+    script.src = "https://giscus.app/client.js";
+    script.async = true;
+    script.crossOrigin = "anonymous";
+    script.setAttribute("data-repo", container.dataset.repo ?? "");
+    script.setAttribute("data-repo-id", container.dataset.repoId ?? "");
+    script.setAttribute("data-category", container.dataset.category ?? "");
+    script.setAttribute("data-category-id", container.dataset.categoryId ?? "");
+    script.setAttribute(
+      "data-mapping",
+      container.dataset.mapping ?? "pathname"
+    );
+    script.setAttribute("data-strict", container.dataset.strict ?? "0");
+    script.setAttribute(
+      "data-reactions-enabled",
+      container.dataset.reactionsEnabled ?? "1"
+    );
+    script.setAttribute(
+      "data-emit-metadata",
+      container.dataset.emitMetadata ?? "0"
+    );
+    script.setAttribute(
+      "data-input-position",
+      container.dataset.inputPosition ?? "top"
+    );
+    script.setAttribute("data-theme", getGiscusTheme(theme));
+    script.setAttribute("data-lang", container.dataset.lang ?? "zh-CN");
+    script.setAttribute("data-loading", "lazy");
+
+    container.textContent = "";
+    container.append(script);
+  }
+
+  document.addEventListener("astro:page-load", mountGiscus);
+  mountGiscus();
+</script>
+
+<style>
+  .post-comments {
+    margin-block: 2.5rem 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px dashed var(--border);
+  }
+  .comments-title {
+    font-size: 1.1rem;
+    font-weight: 650;
+    margin-bottom: 1rem;
+  }
+  .giscus-wrap {
+    min-height: 10rem;
+  }
+  .comments-setup-hint summary {
+    cursor: pointer;
+    user-select: none;
+  }
+  .comments-setup-hint code {
+    padding: 0.1rem 0.35rem;
+    border-radius: 0.25rem;
+    background: var(--background);
+    color: var(--syntax-pink);
+  }
+</style>

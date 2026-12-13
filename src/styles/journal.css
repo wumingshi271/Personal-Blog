@@ -183,6 +183,60 @@ header a {
   text-underline-offset: 0.25em;
 }
 
+.hero-shell-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  color: var(--foreground);
+  font-size: 0.88rem;
+  outline: none;
+}
+
+.hero-shell-input::placeholder {
+  color: color-mix(in srgb, var(--muted-foreground) 72%, transparent);
+}
+
+.hero-shell-log {
+  margin-top: 0.25rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px dashed var(--border);
+  border-radius: 0.4rem;
+  background: color-mix(in srgb, var(--background) 65%, transparent);
+  font-size: 0.8rem;
+  line-height: 1.55;
+  max-height: 10.5rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.hero-shell-log[hidden] {
+  display: none;
+}
+
+.hero-shell-echo {
+  color: var(--syntax-green);
+}
+
+.hero-shell-line {
+  color: var(--muted-foreground);
+  white-space: pre-wrap;
+}
+
+.hero-shell-ok {
+  color: var(--syntax-cyan);
+}
+
+.hero-shell-err {
+  color: #f38ba8;
+}
+
+[data-theme="light"] .hero-shell-err {
+  color: #d20f39;
+}
+
 /* Avatar Viewer */
 .avatar-viewer {
   width: clamp(11rem, 22vw, 15rem);

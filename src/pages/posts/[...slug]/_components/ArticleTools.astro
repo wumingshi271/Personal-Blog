@@ -11,6 +11,8 @@
 
   let teardown: (() => void) | undefined;
 
+  const COLLAPSE_LINE_THRESHOLD = 28;
+
   function initArticleTools() {
     teardown?.();
     const article = document.getElementById("article");
@@ -87,8 +89,39 @@
       const toolbar = document.createElement("div");
       toolbar.className = "post-code-toolbar";
       toolbar.setAttribute("data-pagefind-ignore", "");
+
       const filename = pre.querySelector(".code-filename");
-      if (filename) toolbar.append(filename);
+      if (filename) {
+        toolbar.append(filename);
+      } else {
+        const lang = (pre.dataset.language ?? "").trim().toLowerCase();
+        if (lang && lang !== "plaintext" && lang !== "text") {
+          const langLabel = document.createElement("span");
+          langLabel.className = "code-lang";
+          langLabel.textContent = lang;
+          toolbar.append(langLabel);
+        }
+      }
+
+      const lineCount = code.querySelectorAll(".line").length;
+      if (lineCount > COLLAPSE_LINE_THRESHOLD) {
+        const fold = document.createElement("button");
+        fold.type = "button";
+        fold.textContent = "收起";
+        fold.setAttribute("aria-expanded", "true");
+        fold.addEventListener(
+          "click",
+          () => {
+            const collapsed = pre.classList.toggle("code-collapsed");
+            fold.setAttribute("aria-expanded", String(!collapsed));
+            fold.textContent = collapsed ? `展开 (${lineCount}行)` : "收起";
+            updateProgress();
+          },
+          { signal }
+        );
+        toolbar.append(fold);
+      }
+
       const wrap = document.createElement("button");
       wrap.type = "button";
       wrap.textContent = "折行";
@@ -184,6 +217,11 @@
     margin: 0;
     padding-block-start: 2.6rem;
   }
+  #article .post-code-block > pre.code-collapsed {
+    max-height: 14rem;
+    overflow-y: hidden;
+    mask-image: linear-gradient(to bottom, black 62%, transparent 100%);
+  }
   .post-code-block > pre::before {
     display: none;
   }
@@ -201,12 +239,18 @@
     color: var(--muted-foreground);
     font: 0.75rem var(--font-mono);
   }
-  .post-code-toolbar .code-filename {
+  .post-code-toolbar .code-filename,
+  .post-code-toolbar .code-lang {
     flex: 1;
     min-width: 0;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+  }
+  .post-code-toolbar .code-lang {
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    opacity: 0.8;
   }
   .post-code-toolbar button {
     position: relative;

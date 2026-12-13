@@ -34,6 +34,26 @@ interface PostsConfig {
   scheduledPostMargin?: number;
 }
 
+export interface GiscusCommentsConfig {
+  provider: "giscus";
+  /** GitHub repository in "owner/repo" format */
+  repo: `${string}/${string}`;
+  /** Repository ID from https://giscus.app */
+  repoId: string;
+  /** Discussion category name, e.g. "Announcements" or "General" */
+  category: string;
+  /** Discussion category ID from https://giscus.app */
+  categoryId: string;
+  mapping?: "pathname" | "url" | "title" | "og:title";
+  strict?: boolean;
+  reactionsEnabled?: boolean;
+  emitMetadata?: boolean;
+  inputPosition?: "top" | "bottom";
+  lang?: string;
+}
+
+export type CommentsConfig = GiscusCommentsConfig | false;
+
 interface FeaturesConfig {
   /** Enable light/dark mode toggle. Defaults to true. */
   lightAndDarkMode?: boolean;
@@ -45,6 +65,8 @@ interface FeaturesConfig {
   dynamicOgImage?: boolean;
   /** Show the /archives page and link it in nav. Defaults to true. */
   showArchives?: boolean;
+  /** Show the /shelf ACG & reading archive page in nav. Defaults to true. */
+  showShelf?: boolean;
   /** Show back button on post detail pages. Defaults to true. */
   showBackButton?: boolean;
   /** "Edit page" link shown on post detail pages. */
@@ -66,6 +88,8 @@ interface FeaturesConfig {
    * for one post with `hideToc: true` in its frontmatter.
    */
   toc?: boolean;
+  /** Post comment system (e.g. Giscus backed by GitHub Discussions). */
+  comments?: CommentsConfig;
 }
 
 interface SocialLink {

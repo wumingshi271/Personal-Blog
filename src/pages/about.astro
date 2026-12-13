@@ -6,8 +6,11 @@ import Header from "@/components/Header.astro";
 import Breadcrumb from "@/components/Breadcrumb.astro";
 import Main from "@/components/Main.astro";
 import Footer from "@/components/Footer.astro";
+import TerminalWindow from "@/components/TerminalWindow.astro";
 import { getPostUrl } from "@/utils/getPostPaths";
 import { getSortedPosts } from "@/utils/getSortedPosts";
+import { PROJECTS } from "@/data/projects";
+import { NOW_ITEMS, NOW_UPDATED, USES_GROUPS } from "@/data/about";
 import config from "@/config";
 
 const about = await getEntry("pages", "about");
@@ -21,11 +24,11 @@ if (!about) {
 const { Content } = await render(about);
 const locale = Astro.currentLocale ?? config.site.lang;
 const posts = getSortedPosts(await getCollection("posts"));
+const postsById = new Map(posts.map(post => [post.id, post]));
 const hasFeatured = posts.some(post => post.data.featured);
 const homeUrl = getRelativeLocaleUrl(locale, "");
 const postsUrl = getRelativeLocaleUrl(locale, "posts");
-const mobilePost = posts.find(post => post.id === "mobile-first-screen");
-const paginationPost = posts.find(post => post.id === "scaffold-pagination");
+const shelfUrl = getRelativeLocaleUrl(locale, "shelf");
 ---
 
 <Layout
@@ -49,56 +52,130 @@ const paginationPost = posts.find(post => post.id === "scaffold-pagination");
               可以从<a href={homeUrl + "#featured"}>首页精选</a>开始，也
             </>
           )}
-          可以按发表时间浏览<a href={postsUrl}>全部文章</a>。
+          可以按发表时间浏览<a href={postsUrl}>全部文章</a>
+          {config.features.showShelf && (
+            <>
+              ，或去<a href={shelfUrl}>书影音游档案</a>看看我在追的番和打的游戏
+            </>
+          )}
+          。
         </p>
       )
     }
-    <section aria-labelledby="blog-project">
-      <h2 id="blog-project">个人博客</h2>
-      <p>
-        用同一尺寸的手机截图，检查首页改版后能否直接读到第一篇文章的标题和摘要。
-      </p>
-      <div class="flex flex-wrap gap-x-5 gap-y-2">
-        <a href={homeUrl}>看当前首页</a>
+
+    <section aria-labelledby="now-heading" class="not-prose my-8">
+      <TerminalWindow title={`cat now.md — ${NOW_UPDATED}`}>
+        <h2 id="now-heading" class="sr-only">近况</h2>
+        <dl class="mono space-y-2 text-sm">
+          {
+            NOW_ITEMS.map(item => (
+              <div class="grid gap-x-4 sm:grid-cols-[6.5rem_minmax(0,1fr)]">
+                <dt class="text-syntax-cyan">{item.label}</dt>
+                <dd class="text-foreground">{item.value}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </TerminalWindow>
+    </section>
+
+    <section aria-labelledby="projects-heading">
+      <h2 id="projects-heading">项目与实践</h2>
+      <div class="not-prose mt-4 grid gap-4">
         {
-          mobilePost && (
-            <a href={getPostUrl(mobilePost.id, mobilePost.filePath, locale)}>
-              读改版复盘
-            </a>
-          )
+          PROJECTS.map(project => {
+            const linkedPost = project.postId
+              ? postsById.get(project.postId)
+              : undefined;
+            return (
+              <article class="border-border bg-surface rounded-lg border p-4">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 class="text-foreground text-lg font-semibold">
+                    {project.name}
+                  </h3>
+                  <div class="mono text-muted-foreground flex flex-wrap gap-2 text-xs">
+                    {project.tags.map(tag => (
+                      <span>#{tag}</span>
+                    ))}
+                  </div>
+                </div>
+                <p class="text-muted-foreground mt-2 text-sm leading-relaxed">
+                  {project.summary}
+                </p>
+                <div class="mono mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                  {project.demoPath !== undefined && (
+                    <a
+                      href={getRelativeLocaleUrl(locale, project.demoPath)}
+                      class="text-accent hover:underline"
+                    >
+                      看当前首页 →
+                    </a>
+                  )}
+                  {project.repoUrl && (
+                    <a
+                      href={project.repoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="text-accent hover:underline"
+                    >
+                      查看仓库 <span aria-hidden="true">↗</span>
+                    </a>
+                  )}
+                  {linkedPost && (
+                    <a
+                      href={getPostUrl(
+                        linkedPost.id,
+                        linkedPost.filePath,
+                        locale
+                      )}
+                      class="text-accent hover:underline"
+                    >
+                      {project.postLabel ?? "阅读复盘"} →
+                    </a>
+                  )}
+                  {project.commitUrl && (
+                    <a
+                      href={project.commitUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="text-accent hover:underline"
+                    >
+                      {project.commitLabel ?? "看代码差异"}{" "}
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  )}
+                </div>
+              </article>
+            );
+          })
         }
-        <a
-          href="https://github.com/wumingshi271/Personal-Blog/commit/a7880a37527ec94969451e8857ab844761374435"
-        >
-          看当时的代码差异 <span aria-hidden="true">↗</span>
-        </a>
       </div>
     </section>
-    {
-      paginationPost && (
-        <section aria-labelledby="scaffold-project">
-          <h2 id="scaffold-project">Scaffold</h2>
-          <p>用两条创建时间相同的记录，检查分页查询能否稳定返回相同的顺序。</p>
-          <div class="flex flex-wrap gap-x-5 gap-y-2">
-            <a href="https://github.com/wumingshi271/Scaffold">
-              查看项目 <span aria-hidden="true">↗</span>
-            </a>
-            <a
-              href={getPostUrl(
-                paginationPost.id,
-                paginationPost.filePath,
-                locale
-              )}
-            >
-              读分页复盘
-            </a>
-            <a href="https://github.com/wumingshi271/Scaffold/commit/d59454d402ce422ec1e1ac4e1e80ff7d41534bf6">
-              看排序改动 <span aria-hidden="true">↗</span>
-            </a>
-          </div>
-        </section>
-      )
-    }
+
+    <section aria-labelledby="uses-heading" class="not-prose my-8">
+      <h2 id="uses-heading" class="mono mb-3 text-lg font-semibold">
+        <span class="text-accent" aria-hidden="true">## </span>技术栈与工作流
+      </h2>
+      <TerminalWindow title="cat uses.toml">
+        <div class="mono space-y-4 text-xs sm:text-sm">
+          {
+            USES_GROUPS.map(group => (
+              <div>
+                <p class="text-syntax-pink mb-1.5">[{group.category}]</p>
+                <dl class="space-y-1.5 pl-3">
+                  {group.items.map(item => (
+                    <div class="grid gap-x-4 sm:grid-cols-[8rem_minmax(0,1fr)]">
+                      <dt class="text-syntax-yellow">{item.name}</dt>
+                      <dd class="text-muted-foreground">{item.detail}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ))
+          }
+        </div>
+      </TerminalWindow>
+    </section>
   </Main>
 
   <Footer />

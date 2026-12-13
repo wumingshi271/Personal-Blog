@@ -3,6 +3,8 @@ title: 我怎样让手机打开博客就能看到第一篇文章
 description: 同样是 390 × 844，首篇标题从 939px 移到 561px。手机上收起了什么，桌面为何保留？
 pubDatetime: 2026-12-12T10:52:00+08:00
 ogHighlight: 939 → 561 px
+env: Chrome · 390×844 / 1280×720
+testedOn: 2026-12-12
 series: { name: 建站笔记, order: 2 }
 related:
   id: why-astropaper

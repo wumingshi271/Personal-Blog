@@ -52,6 +52,31 @@
   }
 }
 
+:root {
+  --callout-note-color-light: #8839ef;
+  --callout-note-color-dark: #cba6f7;
+  --callout-info-color-light: #04a5e5;
+  --callout-info-color-dark: #89dceb;
+  --callout-tip-color-light: #40a02b;
+  --callout-tip-color-dark: #a6e3a1;
+  --callout-important-color-light: #ea76cb;
+  --callout-important-color-dark: #f5c2e7;
+  --callout-warning-color-light: #df8e1d;
+  --callout-warning-color-dark: #f9e2af;
+  --callout-caution-color-light: #d20f39;
+  --callout-caution-color-dark: #f38ba8;
+  --callout-danger-color-light: #d20f39;
+  --callout-danger-color-dark: #f38ba8;
+}
+
+body {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--foreground) 7%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 24px 24px;
+}
+
 :target {
   scroll-margin-block: 1rem;
 }

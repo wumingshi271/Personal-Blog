@@ -5,6 +5,7 @@ export interface UIStrings {
     tags: string;
     about: string;
     archives: string;
+    shelf: string;
     search: string;
   };
   post: {
@@ -52,6 +53,9 @@ export interface UIStrings {
 
     searchTitle: string;
     searchDesc: string;
+
+    shelfTitle: string;
+    shelfDesc: string;
   };
   a11y: {
     skipToContent: string;

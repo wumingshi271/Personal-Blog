@@ -2,6 +2,9 @@
 title: 两条记录在同一秒创建，分页时谁排在前面？
 description: 同一份数据，只换一个索引，第一页就从 41 变成了 42。给创建时间补上第二个排序条件后，两次查询才得到同样的顺序。
 pubDatetime: 2026-12-12T00:00:00+08:00
+ogHighlight: 41 → 42
+env: SQLite 3.51.0 / H2 (MySQL mode)
+testedOn: 2026-12-12
 tags: [项目复盘, SQL, Java]
 draft: true
 ---

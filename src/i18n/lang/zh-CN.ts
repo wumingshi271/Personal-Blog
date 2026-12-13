@@ -7,6 +7,7 @@ export default {
     tags: "标签",
     about: "关于",
     archives: "归档",
+    shelf: "书影音游",
     search: "搜索",
   },
   post: {
@@ -42,6 +43,9 @@ export default {
     archivesDesc: "按年月浏览文章。",
     searchTitle: "搜索",
     searchDesc: "输入关键词，搜索标题和正文。",
+    shelfTitle: "书影音游档案",
+    shelfDesc:
+      "追过的番、打过的游戏与读过的技术书，用终端进度条记一份个人切片。",
   },
   a11y: {
     skipToContent: "跳到正文",

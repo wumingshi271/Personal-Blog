@@ -36,6 +36,13 @@ const posts = defineCollection({
         })
         .optional(),
       description: z.string(),
+      env: z.string().trim().min(1).optional(),
+      testedOn: z
+        .union([
+          z.string().trim().min(1),
+          z.date().transform(d => d.toISOString().slice(0, 10)),
+        ])
+        .optional(),
       canonicalURL: z.string().optional(),
       hideEditPost: z.boolean().optional(),
       hideToc: z.boolean().optional(),

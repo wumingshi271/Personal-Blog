@@ -109,13 +109,36 @@ const items = buildTocTree(headings);
     const backToTop = document.querySelector(".toc-side [data-back-to-top]");
     const scrollToTop = () => scrollTo(0, 0);
 
+    const mobileToc = document.querySelector<HTMLDetailsElement>(".toc-mobile");
+    const onMobileTocClick = (event: Event) => {
+      const link = (event.target as Element | null)?.closest<HTMLAnchorElement>(
+        "a[href^='#']"
+      );
+      if (!link || !mobileToc?.open) return;
+      const targetId = decodeURIComponent(link.hash.slice(1));
+      const target = document.getElementById(targetId);
+      if (!target) return;
+      event.preventDefault();
+      // Collapse first so the heading coordinate settles before scrolling.
+      mobileToc.open = false;
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      requestAnimationFrame(() => {
+        target.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
+        if (location.hash !== link.hash) {
+          history.pushState(null, "", link.hash);
+        }
+      });
+    };
+
     backToTop?.addEventListener("click", scrollToTop);
+    mobileToc?.addEventListener("click", onMobileTocClick);
     addEventListener("scroll", schedule, { passive: true });
     addEventListener("resize", schedule);
     update();
 
     cleanup = () => {
       backToTop?.removeEventListener("click", scrollToTop);
+      mobileToc?.removeEventListener("click", onMobileTocClick);
       removeEventListener("scroll", schedule);
       removeEventListener("resize", schedule);
       cancelAnimationFrame(frame);

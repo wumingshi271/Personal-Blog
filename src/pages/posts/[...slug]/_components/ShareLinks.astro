@@ -3,6 +3,11 @@ import LinkButton from "@/components/LinkButton.astro";
 import { tplStr, useTranslations } from "@/i18n";
 import config from "@/config";
 
+type Props = {
+  title?: string;
+};
+
+const { title: postTitle = config.site.title } = Astro.props;
 const { shareLinks } = config;
 const t = useTranslations(Astro.currentLocale);
 
@@ -29,10 +34,31 @@ const items = await Promise.all(
 );
 ---
 
-{
-  items.some(({ Icon }) => Icon) && (
-    <div class="flex flex-none flex-col items-center justify-center gap-1 sm:items-end">
-      <span class="italic">{t.post.sharePostIntro}</span>
+<div
+  class="flex flex-none flex-col items-start gap-2 sm:items-end"
+  data-pagefind-ignore
+>
+  <div class="mono flex flex-wrap items-center gap-2 text-xs">
+    <button
+      type="button"
+      class="share-copy-btn"
+      data-copy-share="url"
+      aria-live="polite"
+    >
+      复制链接
+    </button>
+    <button
+      type="button"
+      class="share-copy-btn"
+      data-copy-share="markdown"
+      data-post-title={postTitle}
+      aria-live="polite"
+    >
+      复制 Markdown
+    </button>
+  </div>
+  {
+    items.some(({ Icon }) => Icon) && (
       <div class="text-center">
         {items.map(({ url, title, Icon }) =>
           Icon ? (
@@ -49,6 +75,58 @@ const items = await Promise.all(
           ) : null
         )}
       </div>
-    </div>
-  )
-}
+    )
+  }
+</div>
+
+<script>
+  function wireShareCopy() {
+    document
+      .querySelectorAll<HTMLButtonElement>("[data-copy-share]")
+      .forEach(btn => {
+        if (btn.dataset.wired) return;
+        btn.dataset.wired = "true";
+        const initialText = btn.textContent ?? "";
+        let timer = 0;
+
+        btn.addEventListener("click", async () => {
+          const mode = btn.dataset.copyShare;
+          const title = btn.dataset.postTitle ?? document.title;
+          const text =
+            mode === "markdown"
+              ? `[${title}](${location.href})`
+              : location.href;
+          try {
+            await navigator.clipboard.writeText(text);
+            btn.textContent = "已复制 ✓";
+          } catch {
+            btn.textContent = "复制失败";
+          }
+          clearTimeout(timer);
+          timer = window.setTimeout(() => {
+            btn.textContent = initialText;
+          }, 1500);
+        });
+      });
+  }
+
+  document.addEventListener("astro:page-load", wireShareCopy);
+  wireShareCopy();
+</script>
+
+<style>
+  .share-copy-btn {
+    padding: 0.3rem 0.65rem;
+    border: 1px solid var(--border);
+    border-radius: 0.35rem;
+    background: var(--surface);
+    color: var(--muted-foreground);
+    transition:
+      border-color 140ms ease,
+      color 140ms ease;
+  }
+  .share-copy-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+</style>
