@@ -1,6 +1,8 @@
 export interface NowEntry {
   label: string;
   value: string;
+  projectId?: string;
+  shelfId?: string;
 }
 
 export interface UsesGroup {
@@ -13,10 +15,19 @@ export const NOW_UPDATED = "2026-12";
 export const NOW_ITEMS: NowEntry[] = [
   {
     label: "building",
-    value: "把个人博客打磨成兼具硬核工程与二次元质感的长期阵地",
+    value: "打磨这个博客的手机阅读体验和终端交互",
+    projectId: "personal-blog",
   },
-  { label: "writing", value: "整理后端分页稳定性与更多真实项目排查复盘" },
-  { label: "playing", value: "崩坏：星穹铁道（模拟宇宙 / 剧情推进中）" },
+  {
+    label: "writing",
+    value: "创建时间相同，分页时谁排在前面？",
+    projectId: "scaffold",
+  },
+  {
+    label: "playing",
+    value: "崩坏：星穹铁道（模拟宇宙 / 剧情推进中）",
+    shelfId: "honkai-star-rail",
+  },
 ];
 
 export const USES_GROUPS: UsesGroup[] = [

@@ -67,7 +67,7 @@
     }
 
     figcaption {
-      @apply opacity-75;
+      @apply text-muted-foreground;
     }
 
     table {

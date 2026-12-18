@@ -25,15 +25,16 @@
   --background: #eff1f5;
   --surface: #e6e9ef;
   --foreground: #4c4f69;
-  --accent: #8839ef;
+  --accent: #702ac3;
   --accent-foreground: #ffffff;
   --muted: #dce0e8;
-  --muted-foreground: #5c5f77;
+  --muted-foreground: #555870;
   --border: #ccd0da;
-  --syntax-pink: #ea76cb;
-  --syntax-cyan: #04a5e5;
-  --syntax-green: #40a02b;
-  --syntax-yellow: #df8e1d;
+  /* Small labels sit on both the surface and tinted selection backgrounds. */
+  --syntax-pink: #a42678;
+  --syntax-cyan: #006384;
+  --syntax-green: #2a6916;
+  --syntax-yellow: #854b00;
 }
 
 :root:not([data-theme]),

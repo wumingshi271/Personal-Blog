@@ -34,7 +34,7 @@ header a {
   color: var(--accent);
 }
 
-.nav-link.active-nav::before {
+.nav-link.active-nav > span:first-child::before {
   content: "▸ ";
 }
 
@@ -194,7 +194,14 @@ header a {
 }
 
 .hero-shell-input::placeholder {
-  color: color-mix(in srgb, var(--muted-foreground) 72%, transparent);
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+
+.hero-shell-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 0.125rem;
 }
 
 .hero-shell-log {

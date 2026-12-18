@@ -1,0 +1,99 @@
+---
+import { getCollection } from "astro:content";
+import { getRelativeLocaleUrl } from "astro:i18n";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Breadcrumb from "@/components/Breadcrumb.astro";
+import Main from "@/components/Main.astro";
+import TerminalWindow from "@/components/TerminalWindow.astro";
+import PostRow from "@/components/PostRow.astro";
+import Footer from "@/components/Footer.astro";
+import { getSortedPosts } from "@/utils/getSortedPosts";
+import { getAssetPath } from "@/utils/withBase";
+import config from "@/config";
+
+const feedPath = getAssetPath("rss.xml");
+const address = new URL(feedPath, config.site.url).href;
+const description =
+  "在 RSS 阅读器里接收新文章全文，包括技术记录、项目复盘和随笔。";
+const posts = getSortedPosts(await getCollection("posts")).slice(0, 3);
+const locale = Astro.currentLocale ?? config.site.lang;
+---
+
+<Layout title={`RSS 订阅 | ${config.site.title}`} {description}>
+  <Header />
+  <Breadcrumb />
+  <Main pageTitle="RSS 订阅" pageDesc={description}>
+    <TerminalWindow title="rss.xml">
+      <h2 class="mb-2 text-lg font-semibold">订阅地址</h2>
+      <code id="feed-address" class="mono block text-sm select-all"
+        >{address}</code
+      >
+      <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+        <button
+          type="button"
+          id="copy-feed"
+          hidden
+          class="bg-accent text-accent-foreground min-h-11 rounded-md px-4 font-medium"
+        >
+          复制 RSS 地址
+        </button>
+        <a
+          href={feedPath}
+          data-astro-reload
+          class="text-accent underline underline-offset-4"
+        >
+          查看 XML
+        </a>
+        <span id="feed-status" role="status" class="text-muted-foreground"
+        ></span>
+      </div>
+    </TerminalWindow>
+    <p class="mt-5">
+      复制上面的地址，打开你常用的 RSS
+      阅读器，选择「添加订阅」，粘贴地址并确认。以后发布的新文章会出现在阅读器中。
+    </p>
+    {
+      posts.length > 0 && (
+        <section class="post-section mb-6">
+          <div class="section-heading">
+            <h2>
+              <span class="text-accent" aria-hidden="true">
+                ##{" "}
+              </span>
+              最近发布
+            </h2>
+            <a href={getRelativeLocaleUrl(locale, "posts")}>全部文章 →</a>
+          </div>
+          <ul>
+            {posts.map(post => (
+              <PostRow {post} context="featured" />
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </Main>
+  <Footer />
+</Layout>
+
+<script>
+  function enableFeedCopy() {
+    const button = document.querySelector<HTMLButtonElement>("#copy-feed");
+    const address = document.getElementById("feed-address");
+    const status = document.getElementById("feed-status");
+    if (!button || !address || !status) return;
+    button.hidden = false;
+    button.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(address.textContent.trim());
+        status.textContent = "已复制订阅地址";
+      } catch {
+        window.getSelection()?.selectAllChildren(address);
+        status.textContent = "请手动复制上方地址";
+      }
+    };
+  }
+  document.addEventListener("astro:page-load", enableFeedCopy);
+  enableFeedCopy();
+</script>

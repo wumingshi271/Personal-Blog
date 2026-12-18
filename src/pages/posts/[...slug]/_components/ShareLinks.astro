@@ -56,6 +56,14 @@ const items = await Promise.all(
     >
       复制 Markdown
     </button>
+    <button
+      type="button"
+      class="share-copy-btn"
+      data-copy-share="section"
+      aria-live="polite"
+    >
+      复制小节链接
+    </button>
   </div>
   {
     items.some(({ Icon }) => Icon) && (
@@ -80,6 +88,8 @@ const items = await Promise.all(
 </div>
 
 <script>
+  import { pageReference } from "@/utils/shareReference";
+
   function wireShareCopy() {
     document
       .querySelectorAll<HTMLButtonElement>("[data-copy-share]")
@@ -91,13 +101,10 @@ const items = await Promise.all(
 
         btn.addEventListener("click", async () => {
           const mode = btn.dataset.copyShare;
-          const title = btn.dataset.postTitle ?? document.title;
-          const text =
-            mode === "markdown"
-              ? `[${title}](${location.href})`
-              : location.href;
+          if (mode !== "url" && mode !== "markdown" && mode !== "section")
+            return;
           try {
-            await navigator.clipboard.writeText(text);
+            await navigator.clipboard.writeText(pageReference(mode));
             btn.textContent = "已复制 ✓";
           } catch {
             btn.textContent = "复制失败";
@@ -115,6 +122,15 @@ const items = await Promise.all(
 </script>
 
 <style>
+  /* Astro's router can update :target without dispatching hashchange. */
+  [data-copy-share="section"] {
+    display: none;
+  }
+  :global(body:has(#article :is(h2, h3, h4, h5, h6):target))
+    [data-copy-share="section"] {
+    display: inline-block;
+  }
+
   .share-copy-btn {
     padding: 0.3rem 0.65rem;
     border: 1px solid var(--border);

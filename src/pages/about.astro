@@ -10,7 +10,13 @@ import TerminalWindow from "@/components/TerminalWindow.astro";
 import { getPostUrl } from "@/utils/getPostPaths";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import { PROJECTS } from "@/data/projects";
-import { NOW_ITEMS, NOW_UPDATED, USES_GROUPS } from "@/data/about";
+import { getShelfItemUrl, SHELF_ITEMS } from "@/data/shelf";
+import {
+  NOW_ITEMS,
+  NOW_UPDATED,
+  USES_GROUPS,
+  type NowEntry,
+} from "@/data/about";
 import config from "@/config";
 
 const about = await getEntry("pages", "about");
@@ -29,6 +35,22 @@ const hasFeatured = posts.some(post => post.data.featured);
 const homeUrl = getRelativeLocaleUrl(locale, "");
 const postsUrl = getRelativeLocaleUrl(locale, "posts");
 const shelfUrl = getRelativeLocaleUrl(locale, "shelf");
+
+function getShelfLink(id?: string) {
+  if (!config.features.showShelf || !id) return;
+  const item = SHELF_ITEMS.find(entry => entry.id === id);
+  return item && getShelfItemUrl(shelfUrl, item);
+}
+
+function getNowLink(entry: NowEntry) {
+  if (
+    entry.projectId &&
+    PROJECTS.some(project => project.id === entry.projectId)
+  ) {
+    return `#project-${entry.projectId}`;
+  }
+  return getShelfLink(entry.shelfId);
+}
 ---
 
 <Layout
@@ -68,12 +90,26 @@ const shelfUrl = getRelativeLocaleUrl(locale, "shelf");
         <h2 id="now-heading" class="sr-only">近况</h2>
         <dl class="mono space-y-2 text-sm">
           {
-            NOW_ITEMS.map(item => (
-              <div class="grid gap-x-4 sm:grid-cols-[6.5rem_minmax(0,1fr)]">
-                <dt class="text-syntax-cyan">{item.label}</dt>
-                <dd class="text-foreground">{item.value}</dd>
-              </div>
-            ))
+            NOW_ITEMS.map(item => {
+              const href = getNowLink(item);
+              return (
+                <div class="grid gap-x-4 sm:grid-cols-[6.5rem_minmax(0,1fr)]">
+                  <dt class="text-syntax-cyan">{item.label}</dt>
+                  <dd class="text-foreground">
+                    {href ? (
+                      <a
+                        href={href}
+                        class="decoration-accent hover:text-accent underline underline-offset-4"
+                      >
+                        {item.value}
+                      </a>
+                    ) : (
+                      item.value
+                    )}
+                  </dd>
+                </div>
+              );
+            })
           }
         </dl>
       </TerminalWindow>
@@ -84,11 +120,16 @@ const shelfUrl = getRelativeLocaleUrl(locale, "shelf");
       <div class="not-prose mt-4 grid gap-4">
         {
           PROJECTS.map(project => {
+            const shelfLink = getShelfLink(project.shelfId);
             const linkedPost = project.postId
               ? postsById.get(project.postId)
               : undefined;
             return (
-              <article class="border-border bg-surface rounded-lg border p-4">
+              <article
+                id={`project-${project.id}`}
+                tabindex="-1"
+                class="border-border bg-surface target:border-accent scroll-mt-6 rounded-lg border p-4"
+              >
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
                   <h3 class="text-foreground text-lg font-semibold">
                     {project.name}
@@ -142,6 +183,11 @@ const shelfUrl = getRelativeLocaleUrl(locale, "shelf");
                     >
                       {project.commitLabel ?? "看代码差异"}{" "}
                       <span aria-hidden="true">↗</span>
+                    </a>
+                  )}
+                  {shelfLink && (
+                    <a href={shelfLink} class="text-accent hover:underline">
+                      {project.shelfLabel ?? "相关笔记"} →
                     </a>
                   )}
                 </div>

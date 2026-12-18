@@ -3,7 +3,7 @@ title: 两条记录在同一秒创建，分页时谁排在前面？
 description: 同一份数据，只换一个索引，第一页就从 41 变成了 42。给创建时间补上第二个排序条件后，两次查询才得到同样的顺序。
 pubDatetime: 2026-12-12T00:00:00+08:00
 ogHighlight: 41 → 42
-env: SQLite 3.51.0 / H2 (MySQL mode)
+env: 实测 SQLite 3.51.0
 testedOn: 2026-12-12
 tags: [项目复盘, SQL, Java]
 draft: true
@@ -12,6 +12,8 @@ draft: true
 假设列表里只有两条记录，编号分别是 41 和 42，创建时间都是上午十点整。每页只放一条，按创建时间倒序。第一页应该显示哪一条？
 
 只看时间，两个答案都说得通。这个区别在一页放得下两条记录时很容易被忽略。把页大小改成 1，谁排在前面就直接决定了第一页的内容。
+
+下面的 SQL 在 SQLite 3.51.0 上实测。对于 H2 的 MySQL 兼容模式，我只查阅了项目的[测试配置](https://github.com/wumingshi271/Scaffold/blob/d59454d402ce422ec1e1ac4e1e80ff7d41534bf6/src/test/resources/application-test.yml#L1-L5)。
 
 ## 只换索引，第一页就变了
 
@@ -85,4 +87,6 @@ LIMIT 1 OFFSET 1;
 
 所以这次改动能保证的是，**数据不变时，每条记录都有确定的位置**。如果列表在翻页期间频繁插入新内容，还要单独考虑是否从上一页最后一条记录的时间和编号继续往后查。
 
-文中的数字来自独立的 SQLite 实验。仓库的[测试配置](https://github.com/wumingshi271/Scaffold/blob/d59454d402ce422ec1e1ac4e1e80ff7d41534bf6/src/test/resources/application-test.yml#L1-L5)使用 H2 的 MySQL 兼容模式。上面列出的是该版本测试代码中的断言，本文没有重跑这套 Java 测试，也没有在 MySQL 上测量执行计划。
+上面列出的是该版本测试代码中的断言，本文没有重跑这套 Java 测试，也没有在 MySQL 上测量执行计划。
+
+我把这两种现象整理在了 [《数据密集型应用系统设计》的分页笔记](../../shelf/?cat=book#shelf-ddia)里。索引章节解释了为什么同一份数据换个索引，排在第一的记录就可能变了。事务章节则提醒我先确认两次查询能不能看到同一份数据。

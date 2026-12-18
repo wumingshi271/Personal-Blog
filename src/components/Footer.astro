@@ -1,5 +1,6 @@
 ---
 import config from "@/config";
+import { getRelativeLocaleUrl } from "astro:i18n";
 import IconRss from "@/assets/icons/IconRss.svg";
 import { getAssetPath } from "@/utils/withBase";
 
@@ -31,7 +32,12 @@ const githubSocial = config.socials.find(s => s.name === "github");
         )
       }
       <a href={getAssetPath("llms.txt")}>llms.txt</a>
-      <a href={getAssetPath("rss.xml")}>
+      <a
+        href={getRelativeLocaleUrl(
+          Astro.currentLocale ?? config.site.lang,
+          "subscribe"
+        )}
+      >
         <IconRss width={16} height={16} /> RSS 订阅
       </a>
     </div>

@@ -1,5 +1,5 @@
 export type ShelfCategory = "anime" | "game" | "book";
-export type ShelfStatus = "doing" | "done" | "wish";
+export type ShelfStatus = "doing" | "done" | "wish" | "paused" | "dropped";
 
 export interface ShelfItem {
   id: string;
@@ -36,7 +36,17 @@ export const SHELF_STATUS_META: Record<
   doing: { label: "进行中", badge: "ACTIVE" },
   done: { label: "已完成", badge: "DONE" },
   wish: { label: "待补完", badge: "QUEUE" },
+  paused: { label: "搁置", badge: "PAUSED" },
+  dropped: { label: "抛弃", badge: "DROPPED" },
 };
+
+export function getShelfItemUrl(shelfUrl: string, item: ShelfItem): string {
+  const query = new URLSearchParams({
+    cat: item.category,
+    status: item.status,
+  });
+  return `${shelfUrl.replace(/\/?$/, "/")}?${query}#shelf-${encodeURIComponent(item.id)}`;
+}
 
 /**
  * Formats an ASCII terminal progress bar, e.g. "[████████░░] 10/12 话".
@@ -47,20 +57,26 @@ export function formatProgressBar(
   width = 10
 ): string {
   const safeProgress = Math.max(0, progress);
-  if (!total || total <= 0) {
-    const filled = safeProgress > 0 ? Math.min(width, 4) : 0;
-    return `[${"█".repeat(filled)}${"░".repeat(width - filled)}]`;
-  }
+  if (!total || total <= 0) return "";
   const ratio = Math.min(1, safeProgress / total);
   const filled = Math.round(ratio * width);
   return `[${"█".repeat(filled)}${"░".repeat(width - filled)}]`;
 }
 
 export function formatProgressText(item: ShelfItem): string {
+  if (item.category === "game" && item.unit.endsWith("等级")) {
+    return `${item.unit} ${item.progress}${item.status === "doing" ? " · 仍在玩" : ""}`;
+  }
   if (item.total && item.total > 0) {
     return `${item.progress}/${item.total} ${item.unit}`;
   }
-  return item.progress > 0 ? `${item.progress} ${item.unit}` : `待开启`;
+  if (item.progress <= 0) {
+    return item.status === "wish" ? "待开启" : "暂无进度记录";
+  }
+  if (item.category === "book") return `已读到第 ${item.progress} ${item.unit}`;
+  if (item.category === "anime")
+    return `已看到第 ${item.progress} ${item.unit}`;
+  return `${item.progress} ${item.unit}`;
 }
 
 /**
@@ -75,13 +91,12 @@ export const SHELF_ITEMS: ShelfItem[] = [
     category: "game",
     status: "doing",
     progress: 70,
-    total: 70,
     unit: "开拓等级",
     rating: 9,
     tags: ["回合制", "太空喜剧", "黑塔"],
     note: "本站头像灵感来源。喜欢空间站与模拟宇宙的科幻轻喜剧气质，长草期很适合当电子盆栽。",
     updatedAt: "2026-12",
-    url: "https://bgm.tv/subject/352052",
+    url: "https://bgm.tv/subject/360097",
   },
   {
     id: "steins-gate",
@@ -138,8 +153,8 @@ export const SHELF_ITEMS: ShelfItem[] = [
     total: 12,
     unit: "章",
     rating: 10,
-    tags: ["分布式", "数据库", "系统架构"],
-    note: "常读常新的系统圣经。索引结构、事务隔离与复制一致性章节直接帮我理清了不少分页与并发排查思路。",
+    tags: ["DDIA", "分布式", "数据库", "系统架构"],
+    note: "排查分页时，推荐把索引和事务两章对着读。两行的创建时间相同，只按时间排序时，索引可能影响先读到哪一行。补上唯一的排序键后，如果两次查询之间插入了新记录，原来的行仍可能移到下一页。",
     updatedAt: "2026-12",
   },
   {

@@ -7,6 +7,8 @@ export interface ProjectEntry {
   demoPath?: string;
   postId?: string;
   postLabel?: string;
+  shelfId?: string;
+  shelfLabel?: string;
   commitUrl?: string;
   commitLabel?: string;
 }
@@ -30,11 +32,13 @@ export const PROJECTS: ProjectEntry[] = [
     id: "scaffold",
     name: "Scaffold",
     summary:
-      "个人后端工程脚手架，聚焦接口参数校验、稳定分页排序与可复现的自动化测试约束。",
-    tags: ["Java", "Spring", "SQL"],
+      "这个 Java 后端脚手架用编号为同一秒创建的用户排定先后。分页接口测试把两条记录的创建时间设成相同，再逐页核对返回的编号。",
+    tags: ["Java", "Spring", "SQL", "分页"],
     repoUrl: "https://github.com/wumingshi271/Scaffold",
     postId: "scaffold-pagination",
     postLabel: "读分页排查复盘",
+    shelfId: "ddia",
+    shelfLabel: "读 DDIA 分页笔记",
     commitUrl:
       "https://github.com/wumingshi271/Scaffold/commit/d59454d402ce422ec1e1ac4e1e80ff7d41534bf6",
     commitLabel: "看排序修复提交",

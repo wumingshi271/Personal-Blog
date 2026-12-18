@@ -29,10 +29,17 @@ const t = useTranslations(locale);
     const backButton: HTMLAnchorElement | null =
       document.querySelector("#back-button");
 
-    const backUrl = sessionStorage.getItem("backUrl");
-
-    if (backUrl && backButton) {
-      backButton.href = backUrl;
+    if (!backButton) return;
+    try {
+      const backUrl = sessionStorage.getItem("backUrl");
+      if (
+        backUrl &&
+        new URL(backUrl, location.href).origin === location.origin
+      ) {
+        backButton.href = backUrl;
+      }
+    } catch {
+      // Leave the home link intact when session storage is blocked.
     }
   }
 

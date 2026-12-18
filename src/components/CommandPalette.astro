@@ -4,21 +4,21 @@ import { getRelativeLocaleUrl } from "astro:i18n";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import { getPostUrl } from "@/utils/getPostPaths";
 import { getAssetPath } from "@/utils/withBase";
+import type { PaletteItem } from "@/utils/blogCommands";
+import { PROJECTS } from "@/data/projects";
+import {
+  SHELF_ITEMS,
+  SHELF_CATEGORY_META,
+  SHELF_STATUS_META,
+  getShelfItemUrl,
+} from "@/data/shelf";
 import config from "@/config";
 
 const locale = Astro.currentLocale ?? config.site.lang;
 const posts = getSortedPosts(await getCollection("posts"));
 
-type PaletteItem = {
-  id: string;
-  group: "post" | "page" | "action";
-  title: string;
-  subtitle: string;
-  keywords: string;
-  href?: string;
-  action?: "toggle-theme" | "random-post" | "copy-url" | "copy-markdown";
-};
-
+const aboutUrl = getRelativeLocaleUrl(locale, "about");
+const shelfUrl = getRelativeLocaleUrl(locale, "shelf");
 const pages: PaletteItem[] = [
   {
     id: "page-home",
@@ -64,17 +64,17 @@ const pages: PaletteItem[] = [
           title: "./shelf 书影音游档案",
           subtitle: "追番、游戏与计算机书单进度",
           keywords: "shelf acg anime game book 追番 游戏 书单 二次元",
-          href: getRelativeLocaleUrl(locale, "shelf"),
+          href: shelfUrl,
         },
       ]
     : []),
   {
     id: "page-about",
     group: "page",
-    title: "./about 关于与装备",
-    subtitle: "项目经历、近况 now.md 与开发工作流",
-    keywords: "about now uses projects 关于 项目 近况 装备",
-    href: getRelativeLocaleUrl(locale, "about"),
+    title: "./about 关于与项目",
+    subtitle: "近况、项目与实践、技术栈与工作流",
+    keywords: "about.md now uses projects 装备",
+    href: aboutUrl,
   },
   ...(config.features.search !== false
     ? [
@@ -88,6 +88,14 @@ const pages: PaletteItem[] = [
         },
       ]
     : []),
+  {
+    id: "page-subscribe",
+    group: "page",
+    title: "./subscribe RSS 订阅",
+    subtitle: "复制 RSS 地址，了解怎样订阅更新",
+    keywords: "rss feed 订阅",
+    href: getRelativeLocaleUrl(locale, "subscribe"),
+  },
   {
     id: "page-rss",
     group: "page",
@@ -111,11 +119,35 @@ const postItems: PaletteItem[] = posts.map(post => ({
   group: "post",
   title: post.data.title,
   subtitle: post.data.description,
-  keywords: [post.data.title, post.data.description, ...post.data.tags].join(
-    " "
-  ),
+  keywords: post.data.tags.join(" "),
   href: getPostUrl(post.id, post.filePath, locale),
 }));
+
+const projects: PaletteItem[] = PROJECTS.map(project => ({
+  id: `project-${project.id}`,
+  group: "project",
+  title: project.name,
+  subtitle: project.summary,
+  keywords: [project.id, "项目", ...project.tags].join(" "),
+  href: `${aboutUrl}#project-${project.id}`,
+}));
+
+const shelfEntries: PaletteItem[] = config.features.showShelf
+  ? SHELF_ITEMS.map(item => ({
+      id: `shelf-${item.id}`,
+      group: "shelf",
+      title: item.title,
+      subtitle: [
+        SHELF_CATEGORY_META[item.category].label,
+        SHELF_STATUS_META[item.status].label,
+        item.originalTitle,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      keywords: [item.id, item.category, ...item.tags].join(" "),
+      href: getShelfItemUrl(shelfUrl, item),
+    }))
+  : [];
 
 const actions: PaletteItem[] = [
   ...(config.features.lightAndDarkMode
@@ -146,16 +178,16 @@ const actions: PaletteItem[] = [
     id: "act-copy-url",
     group: "action",
     title: "复制当前页面链接",
-    subtitle: "将当前地址写入剪贴板",
-    keywords: "copy url link 复制 链接 分享",
+    subtitle: "复制文章原址或带筛选条件的页面链接",
+    keywords: "copy url link 复制链接 复制文章链接 分享",
     action: "copy-url",
   },
   {
     id: "act-copy-md",
     group: "action",
     title: "复制 Markdown 引用链接",
-    subtitle: "格式：[页面标题](当前链接)",
-    keywords: "copy markdown md 引用 分享",
+    subtitle: "复制带标题的 Markdown 链接",
+    keywords: "copy markdown md 复制markdown 复制引用 分享",
     action: "copy-markdown",
   },
 ];
@@ -165,7 +197,7 @@ const payload = JSON.stringify({
     config.features.search !== false
       ? getRelativeLocaleUrl(locale, "search")
       : null,
-  items: [...postItems, ...pages, ...actions],
+  items: [...postItems, ...pages, ...actions, ...projects, ...shelfEntries],
 }).replace(/</g, "\\u003c");
 ---
 
@@ -178,7 +210,7 @@ const payload = JSON.stringify({
   <div class="cmdk-shell term-window">
     <div class="term-bar">
       <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span class="term-title mono">command-palette — ⌘K</span>
+      <span class="term-title mono">command-palette</span>
       <button
         type="button"
         class="cmdk-close mono"
@@ -192,9 +224,12 @@ const payload = JSON.stringify({
       <span class="ps1" aria-hidden="true">$</span>
       <input
         id="cmdk-input"
-        type="search"
+        type="text"
+        role="combobox"
+        aria-label="搜索文章、项目、书影音游或执行指令"
+        aria-expanded="false"
         class="cmdk-input mono"
-        placeholder="搜索文章、输入路由（./shelf）或指令（theme）..."
+        placeholder="搜文章、项目、书影音游或输入命令…"
         autocomplete="off"
         spellcheck="false"
         aria-autocomplete="list"
@@ -205,7 +240,7 @@ const payload = JSON.stringify({
     </ul>
     <div class="cmdk-footer mono">
       <span id="cmdk-status" aria-live="polite">↑↓ 选择 · Enter 执行</span>
-      <span class="max-sm:hidden">快捷键 Ctrl+K / /</span>
+      <span class="max-sm:hidden">Ctrl+K · ⌘K · /</span>
     </div>
   </div>
 </dialog>
@@ -213,15 +248,8 @@ const payload = JSON.stringify({
 <script id="cmdk-data" type="application/json" is:inline set:html={payload} />
 
 <script>
-  type PaletteItem = {
-    id: string;
-    group: "post" | "page" | "action";
-    title: string;
-    subtitle: string;
-    keywords: string;
-    href?: string;
-    action?: "toggle-theme" | "random-post" | "copy-url" | "copy-markdown";
-  };
+  import { matchPalette, type PaletteItem } from "@/utils/blogCommands";
+  import { hasSelectedSection, pageReference } from "@/utils/shareReference";
 
   type PalettePayload = {
     searchUrl: string | null;
@@ -232,6 +260,9 @@ const payload = JSON.stringify({
     post: "文章",
     page: "导航",
     action: "指令",
+    project: "项目",
+    shelf: "档案",
+    fulltext: "全文",
   };
 
   function readPayload(): PalettePayload {
@@ -244,8 +275,10 @@ const payload = JSON.stringify({
     }
   }
 
+  let payload: PalettePayload;
   let activeIndex = 0;
-  let currentEntries: Array<PaletteItem & { isFullText?: boolean }> = [];
+  let currentEntries: PaletteItem[] = [];
+  let returnFocus: HTMLElement | null = null;
 
   function getElements() {
     const dialog = document.getElementById(
@@ -265,37 +298,19 @@ const payload = JSON.stringify({
   }
 
   function renderList(query: string) {
-    const { list } = getElements();
-    if (!list) return;
-    const { items, searchUrl } = readPayload();
-    const q = query.trim().toLowerCase();
-    const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
-
-    const matched = items.filter(item => {
-      if (!tokens.length) return true;
-      const hay =
-        `${item.title} ${item.subtitle} ${item.keywords}`.toLowerCase();
-      return tokens.every(token => hay.includes(token));
-    });
-
-    currentEntries = matched.slice(0, 12);
-    if (q && searchUrl) {
-      currentEntries.push({
-        id: "pagefind-jump",
-        group: "action",
-        title: `在全文索引中搜索「${query.trim()}」`,
-        subtitle: "前往 Pagefind 搜索页匹配正文段落",
-        keywords: q,
-        href: `${searchUrl}?q=${encodeURIComponent(query.trim())}`,
-        isFullText: true,
-      });
-    }
+    const { list, input } = getElements();
+    if (!list || !input) return;
+    currentEntries = matchPalette(payload.items, query, payload.searchUrl);
 
     activeIndex = 0;
     list.textContent = "";
+    list.scrollTop = 0;
+    input.removeAttribute("aria-activedescendant");
+    setStatus(currentEntries.length ? "↑↓ 选择 · Enter 执行" : "没有匹配项");
 
     if (!currentEntries.length) {
       const empty = document.createElement("li");
+      empty.role = "presentation";
       empty.className = "cmdk-empty mono";
       empty.textContent = "// 没有匹配项，试试其他关键词";
       list.append(empty);
@@ -312,7 +327,7 @@ const payload = JSON.stringify({
 
       const badge = document.createElement("span");
       badge.className = `cmdk-badge mono cmdk-badge-${entry.group}`;
-      badge.textContent = entry.isFullText ? "全文" : GROUP_LABEL[entry.group];
+      badge.textContent = GROUP_LABEL[entry.group];
 
       const body = document.createElement("span");
       body.className = "cmdk-item-body";
@@ -329,18 +344,22 @@ const payload = JSON.stringify({
       li.append(badge, body);
       list.append(li);
     });
+    input.setAttribute("aria-activedescendant", "cmdk-opt-0");
   }
 
   function highlight(nextIndex: number) {
-    const { list } = getElements();
-    if (!list || !currentEntries.length) return;
+    const { list, input } = getElements();
+    if (!list || !input || !currentEntries.length) return;
     activeIndex =
       ((nextIndex % currentEntries.length) + currentEntries.length) %
       currentEntries.length;
     list.querySelectorAll<HTMLElement>(".cmdk-item").forEach((el, idx) => {
       const selected = idx === activeIndex;
       el.setAttribute("aria-selected", String(selected));
-      if (selected) el.scrollIntoView({ block: "nearest" });
+      if (selected) {
+        input.setAttribute("aria-activedescendant", el.id);
+        el.scrollIntoView({ block: "nearest" });
+      }
     });
   }
 
@@ -357,7 +376,7 @@ const payload = JSON.stringify({
       return;
     }
     if (entry.action === "random-post") {
-      const posts = readPayload().items.filter(
+      const posts = payload.items.filter(
         item => item.group === "post" && item.href
       );
       if (!posts.length) return;
@@ -374,37 +393,45 @@ const payload = JSON.stringify({
       }
       return;
     }
-    if (entry.action === "copy-url") {
+    if (entry.action) {
+      const mode =
+        entry.action === "copy-markdown"
+          ? "markdown"
+          : entry.action === "copy-section"
+            ? "section"
+            : "url";
       try {
-        await navigator.clipboard.writeText(location.href);
-        setStatus("✓ 已复制当前页面链接");
+        await navigator.clipboard.writeText(pageReference(mode));
+        setStatus("✓ 已复制到剪贴板");
       } catch {
         setStatus("× 复制失败，请手动复制地址栏");
-      }
-      return;
-    }
-    if (entry.action === "copy-markdown") {
-      try {
-        await navigator.clipboard.writeText(
-          `[${document.title}](${location.href})`
-        );
-        setStatus("✓ 已复制 Markdown 引用");
-      } catch {
-        setStatus("× 复制失败");
       }
     }
   }
 
-  function openPalette() {
+  function openPalette(query = "", trigger = document.activeElement) {
     const { dialog, input } = getElements();
     if (!dialog || !input) return;
     if (!dialog.open) {
+      returnFocus = trigger instanceof HTMLElement ? trigger : null;
+      payload = readPayload();
+      if (hasSelectedSection()) {
+        payload.items.push({
+          id: "act-copy-section",
+          group: "action",
+          action: "copy-section",
+          title: "复制小节链接",
+          subtitle: "保留选中章节的锚点",
+          keywords: "copy section 章节 锚点",
+        });
+      }
       dialog.showModal();
     }
-    input.value = "";
-    setStatus("↑↓ 选择 · Enter 执行");
-    renderList("");
-    requestAnimationFrame(() => input.focus());
+    input.setAttribute("aria-expanded", "true");
+    input.value = query;
+    renderList(query);
+    input.focus();
+    input.setSelectionRange(query.length, query.length);
   }
 
   function isTypingTarget(target: EventTarget | null): boolean {
@@ -420,6 +447,14 @@ const payload = JSON.stringify({
     if (!dialog || !input || !list || dialog.dataset.wired) return;
     dialog.dataset.wired = "true";
 
+    dialog.addEventListener("close", () => {
+      if (dialog.open) return;
+      input.setAttribute("aria-expanded", "false");
+      input.removeAttribute("aria-activedescendant");
+      if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+      returnFocus = null;
+    });
+
     dialog.addEventListener("click", event => {
       if (event.target === dialog) dialog.close();
       const closeBtn = (event.target as Element | null)?.closest(
@@ -428,11 +463,20 @@ const payload = JSON.stringify({
       if (closeBtn) dialog.close();
     });
 
-    input.addEventListener("input", () => {
+    let composing = false;
+    input.addEventListener("compositionstart", () => {
+      composing = true;
+    });
+    input.addEventListener("compositionend", () => {
+      composing = false;
       renderList(input.value);
+    });
+    input.addEventListener("input", () => {
+      if (!composing) renderList(input.value);
     });
 
     input.addEventListener("keydown", event => {
+      if (composing || event.isComposing) return;
       if (event.key === "ArrowDown") {
         event.preventDefault();
         highlight(activeIndex + 1);
@@ -476,7 +520,7 @@ const payload = JSON.stringify({
         trigger.dataset.cmdkBound = "true";
         trigger.addEventListener("click", event => {
           event.preventDefault();
-          openPalette();
+          openPalette("", trigger);
         });
       });
   }
@@ -485,6 +529,7 @@ const payload = JSON.stringify({
   if (!g.__blogCmdkWired) {
     g.__blogCmdkWired = true;
     window.addEventListener("keydown", event => {
+      if (event.isComposing) return;
       const { dialog } = getElements();
       if (!dialog) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
@@ -505,7 +550,9 @@ const payload = JSON.stringify({
         openPalette();
       }
     });
-    window.addEventListener("blog:open-cmdk", openPalette);
+    window.addEventListener("blog:open-cmdk", event => {
+      openPalette((event as CustomEvent<{ query?: string }>).detail?.query);
+    });
     document.addEventListener("astro:page-load", wireTriggers);
   }
 
@@ -568,6 +615,13 @@ const payload = JSON.stringify({
 
   .cmdk-input::placeholder {
     color: var(--muted-foreground);
+    opacity: 1;
+  }
+
+  .cmdk-input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 0.125rem;
   }
 
   .cmdk-list {
@@ -609,14 +663,20 @@ const payload = JSON.stringify({
     border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
   }
 
+  .cmdk-badge-project,
   .cmdk-badge-page {
     color: var(--syntax-cyan);
     border-color: color-mix(in srgb, var(--syntax-cyan) 45%, var(--border));
   }
 
+  .cmdk-badge-shelf,
   .cmdk-badge-action {
     color: var(--syntax-pink);
     border-color: color-mix(in srgb, var(--syntax-pink) 45%, var(--border));
+  }
+
+  .cmdk-item[aria-selected="true"] :is(.cmdk-badge, .cmdk-item-sub) {
+    color: var(--foreground);
   }
 
   .cmdk-item-body {

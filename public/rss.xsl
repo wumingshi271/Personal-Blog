@@ -83,8 +83,8 @@
               <h1><xsl:value-of select="/rss/channel/title" /></h1>
               <p><xsl:value-of select="/rss/channel/description" /></p>
               <div class="tip">
-                这是一个 RSS 订阅源。复制当前浏览器地址栏链接，粘贴到 <strong>Folo (Follow)</strong>、<strong>NetNewsWire</strong>、<strong>Inoreader</strong> 或 <strong>Feedly</strong> 即可持续订阅更新。
-                · <a href="{/rss/channel/link}">返回博客首页 →</a>
+                在 RSS 阅读器中添加当前地址，即可收到新文章全文。
+                <a href="./subscribe/">订阅说明与复制地址</a> · <a href="{/rss/channel/link}">返回博客首页 →</a>
               </div>
             </div>
           </div>
