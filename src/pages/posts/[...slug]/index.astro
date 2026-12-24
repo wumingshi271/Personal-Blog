@@ -106,7 +106,9 @@ const ogImage = ogImageUrl
     data-pagefind-body
   >
     <p class="mono post-path" aria-hidden="true">
-      ~/posts{getPostSlug(post.id, post.filePath)}.md
+      ~/posts{getPostSlug(post.id, post.filePath)}{
+        post.filePath?.endsWith(".mdx") ? ".mdx" : ".md"
+      }
     </p>
     <h1
       id="post-title"

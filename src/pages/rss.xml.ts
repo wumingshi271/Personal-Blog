@@ -1,3 +1,4 @@
+import mdxRenderer from "@astrojs/mdx/server.js";
 import rss from "@astrojs/rss";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { getCollection, render } from "astro:content";
@@ -12,6 +13,7 @@ export async function GET() {
   const container = await AstroContainer.create({
     astroConfig: { site: config.site.url },
   });
+  container.addServerRenderer({ renderer: mdxRenderer });
   const items = [];
   for (const post of posts) {
     const { data, id, filePath } = post;

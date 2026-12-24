@@ -34,6 +34,7 @@ const rssHref = getAssetPath("rss.xml");
   dir={site.dir ?? "ltr"}
   lang={Astro.currentLocale ?? site.lang}
   data-theme="dark"
+  data-theme-switch={config.features.lightAndDarkMode ? "" : undefined}
   class="dark overflow-y-scroll motion-safe:scroll-smooth"
 >
   <head>
@@ -97,7 +98,10 @@ const rssHref = getAssetPath("rss.xml");
     <!-- Apply a saved light theme before the page is painted. -->
     <script is:inline>
       try {
-        if (localStorage.getItem("theme") === "light") {
+        if (
+          document.documentElement.hasAttribute("data-theme-switch") &&
+          localStorage.getItem("theme") === "light"
+        ) {
           document.documentElement.dataset.theme = "light";
           document.documentElement.classList.remove("dark");
         }

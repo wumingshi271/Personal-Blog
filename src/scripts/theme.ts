@@ -1,4 +1,6 @@
 export type ThemeMode = "light" | "dark";
+export const canSwitchTheme =
+  document.documentElement.hasAttribute("data-theme-switch");
 
 export function getGiscusTheme(theme: ThemeMode): string {
   return theme === "dark" ? "catppuccin_mocha" : "catppuccin_latte";
@@ -35,6 +37,7 @@ function syncControls(): void {
 }
 
 function applyTheme(theme: ThemeMode): void {
+  if (!canSwitchTheme) return;
   const root = document.documentElement;
   root.dataset.theme = theme;
   root.classList.toggle("dark", theme === "dark");

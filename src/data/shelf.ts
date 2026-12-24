@@ -48,6 +48,13 @@ export function getShelfItemUrl(shelfUrl: string, item: ShelfItem): string {
   return `${shelfUrl.replace(/\/?$/, "/")}?${query}#shelf-${encodeURIComponent(item.id)}`;
 }
 
+/** A disabled shelf or a removed item leaves the reference as plain text. */
+export function resolveShelfLink(shelfUrl: string | undefined, id?: string) {
+  if (!shelfUrl || !id) return;
+  const item = SHELF_ITEMS.find(entry => entry.id === id);
+  return item && getShelfItemUrl(shelfUrl, item);
+}
+
 /**
  * Formats an ASCII terminal progress bar, e.g. "[████████░░] 10/12 话".
  */

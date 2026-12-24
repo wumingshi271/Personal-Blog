@@ -26,9 +26,11 @@ export function getReadingStats(markdown: string | undefined): ReadingStats {
 
   const plain = withoutFences
     .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/^import .+ from ["'][^"'\r\n]+["'];?\r?$/gm, " ")
     .replace(/!\[[^\]]*]\([^)]*\)/g, " ")
     .replace(/\[([^\]]+)]\([^)]*\)/g, "$1")
-    .replace(/<[^>]+>/g, " ")
+    // A comparison like `created<?` must not consume text up to the next tag.
+    .replace(/<\/?[a-z][^<>]*>/gi, " ")
     .replace(/[`*_~>#|]/g, " ")
     .replace(/https?:\/\/\S+/g, " ");
 

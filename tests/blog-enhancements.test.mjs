@@ -23,6 +23,18 @@ test("getReadingStats 正确统计中英混排字数并排除代码块围栏噪�
   assert.equal(stats.minutes, 1);
 });
 
+test("MDX 导入和组件不改变字数，SQL 小于号不会吞掉后文", () => {
+  const text = "执行计划 `(created<?)` 保留后续分析。";
+  const markdown = [text, "[分页笔记](../../shelf/#shelf-ddia)"].join("\n\n");
+  const mdx = [text, '<ShelfLink id="ddia">分页笔记</ShelfLink>'].join("\n\n");
+  const preamble = 'import ShelfLink from "@/components/ShelfLink.astro";';
+  assert.deepEqual(getReadingStats(mdx), getReadingStats(markdown));
+  assert.deepEqual(
+    getReadingStats(preamble + "\n\n" + mdx),
+    getReadingStats(mdx)
+  );
+});
+
 test("formatProgressBar 与 formatProgressText 正确渲染终端进度条", () => {
   assert.equal(formatProgressBar(6, 12, 10), "[█████░░░░░]");
   assert.equal(formatProgressBar(24, 24, 10), "[██████████]");

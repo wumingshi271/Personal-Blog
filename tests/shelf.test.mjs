@@ -9,6 +9,7 @@ import {
   formatProgressBar,
   formatProgressText,
   getShelfItemUrl,
+  resolveShelfLink,
   SHELF_ITEMS,
   SHELF_STATUS_META,
 } from "../src/data/shelf.ts";
@@ -74,6 +75,19 @@ test("近况和项目引用有效，书架链接保留站点前缀和稳定锚�
       `${prefix}/shelf/?cat=game&status=doing#shelf-sample-game`
     );
   }
+});
+
+test("文章和关于页只在书架开放且条目存在时生成链接", () => {
+  const shelfUrl = "/Personal-Blog/shelf/";
+  const item = SHELF_ITEMS.find(entry => entry.id === "ddia");
+  assert.ok(item);
+  assert.equal(
+    resolveShelfLink(shelfUrl, item.id),
+    getShelfItemUrl(shelfUrl, item)
+  );
+  assert.equal(resolveShelfLink(undefined, item.id), undefined);
+  assert.equal(resolveShelfLink(shelfUrl, "missing"), undefined);
+  assert.equal(resolveShelfLink(shelfUrl, undefined), undefined);
 });
 
 function collection(type, id = 1) {

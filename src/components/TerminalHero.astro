@@ -155,7 +155,9 @@ const shellMeta = JSON.stringify({
         id="hero-shell-input"
         type="text"
         class="hero-shell-input mono"
-        placeholder="输入 help / neofetch / cat now.md / theme"
+        placeholder={config.features.lightAndDarkMode
+          ? "输入 help / neofetch / cat now.md / theme"
+          : "输入 help / neofetch / cat now.md"}
         spellcheck="false"
       />
     </form>
@@ -192,6 +194,7 @@ const shellMeta = JSON.stringify({
 />
 
 <script>
+  import { canSwitchTheme } from "@/scripts/theme";
   import {
     completeCommand,
     resolveShellPath,
@@ -217,9 +220,7 @@ const shellMeta = JSON.stringify({
     "ls -la",
     "cat intro.txt",
     "cat now.md",
-    "theme",
-    "theme dark",
-    "theme light",
+    ...(canSwitchTheme ? ["theme", "theme dark", "theme light"] : []),
     "search",
     "clear",
   ];
@@ -295,7 +296,9 @@ const shellMeta = JSON.stringify({
         appendOutput(cmd, [
           "help · whoami · neofetch · cat intro.txt · cat now.md",
           "ls -la 查看目录，cd 或 open 打开列出的名称",
-          "theme [dark|light] · search [关键词] · clear",
+          canSwitchTheme
+            ? "theme [dark|light] · search [关键词] · clear"
+            : "search [关键词] · clear",
         ]);
         return;
       }
@@ -353,7 +356,7 @@ const shellMeta = JSON.stringify({
         }
         return;
       }
-      if (head === "theme") {
+      if (head === "theme" && canSwitchTheme) {
         if (arg === "dark" || arg === "light") {
           window.dispatchEvent(
             new CustomEvent("blog:set-theme", { detail: { theme: arg } })

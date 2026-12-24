@@ -286,8 +286,8 @@ export function initLightbox(article) {
       event.preventDefault();
       close();
     });
+    overlay.addEventListener("keydown", trapFocus);
     overlay.showModal();
-    document.addEventListener("keydown", onKeyDown);
 
     requestAnimationFrame(() => overlay?.classList.add("opacity-100"));
     closeButton.focus();
@@ -300,7 +300,6 @@ export function initLightbox(article) {
     el.close();
     el.remove();
 
-    document.removeEventListener("keydown", onKeyDown);
     removeDragListeners?.();
     removeDragListeners = null;
     document.documentElement.style.overflow = previousOverflow;
@@ -308,18 +307,9 @@ export function initLightbox(article) {
     lastFocused = null;
   }
 
-  function onKeyDown(e) {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      close();
-    } else if (e.key === "Tab") {
-      trapFocus(e);
-    }
-  }
-
   // Keep keyboard focus inside the open dialog.
   function trapFocus(e) {
-    if (!overlay) return;
+    if (e.key !== "Tab" || !overlay) return;
     const focusables = overlay.querySelectorAll(
       'a[href], button, [tabindex]:not([tabindex="-1"])'
     );

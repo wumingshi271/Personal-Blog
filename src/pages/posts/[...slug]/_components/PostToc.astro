@@ -110,24 +110,21 @@ const items = buildTocTree(headings);
     const scrollToTop = () => scrollTo(0, 0);
 
     const mobileToc = document.querySelector<HTMLDetailsElement>(".toc-mobile");
-    const onMobileTocClick = (event: Event) => {
-      const link = (event.target as Element | null)?.closest<HTMLAnchorElement>(
-        "a[href^='#']"
-      );
-      if (!link || !mobileToc?.open) return;
-      const targetId = decodeURIComponent(link.hash.slice(1));
-      const target = document.getElementById(targetId);
-      if (!target) return;
-      event.preventDefault();
-      // Collapse first so the heading coordinate settles before scrolling.
+    const onMobileTocClick = (event: MouseEvent) => {
+      if (
+        !mobileToc?.open ||
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey ||
+        !(event.target instanceof Element) ||
+        !event.target.closest("a[href^='#']")
+      )
+        return;
+      // Collapse before Astro handles the link, including :target and history.
       mobileToc.open = false;
-      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      requestAnimationFrame(() => {
-        target.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
-        if (location.hash !== link.hash) {
-          history.pushState(null, "", link.hash);
-        }
-      });
     };
 
     backToTop?.addEventListener("click", scrollToTop);

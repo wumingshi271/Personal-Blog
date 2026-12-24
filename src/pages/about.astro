@@ -10,7 +10,7 @@ import TerminalWindow from "@/components/TerminalWindow.astro";
 import { getPostUrl } from "@/utils/getPostPaths";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import { PROJECTS } from "@/data/projects";
-import { getShelfItemUrl, SHELF_ITEMS } from "@/data/shelf";
+import { resolveShelfLink } from "@/data/shelf";
 import {
   NOW_ITEMS,
   NOW_UPDATED,
@@ -34,13 +34,9 @@ const postsById = new Map(posts.map(post => [post.id, post]));
 const hasFeatured = posts.some(post => post.data.featured);
 const homeUrl = getRelativeLocaleUrl(locale, "");
 const postsUrl = getRelativeLocaleUrl(locale, "posts");
-const shelfUrl = getRelativeLocaleUrl(locale, "shelf");
-
-function getShelfLink(id?: string) {
-  if (!config.features.showShelf || !id) return;
-  const item = SHELF_ITEMS.find(entry => entry.id === id);
-  return item && getShelfItemUrl(shelfUrl, item);
-}
+const shelfUrl = config.features.showShelf
+  ? getRelativeLocaleUrl(locale, "shelf")
+  : undefined;
 
 function getNowLink(entry: NowEntry) {
   if (
@@ -49,7 +45,7 @@ function getNowLink(entry: NowEntry) {
   ) {
     return `#project-${entry.projectId}`;
   }
-  return getShelfLink(entry.shelfId);
+  return resolveShelfLink(shelfUrl, entry.shelfId);
 }
 ---
 
@@ -75,7 +71,7 @@ function getNowLink(entry: NowEntry) {
             </>
           )}
           可以按发表时间浏览<a href={postsUrl}>全部文章</a>
-          {config.features.showShelf && (
+          {shelfUrl && (
             <>
               ，或去<a href={shelfUrl}>书影音游档案</a>看看我在追的番和打的游戏
             </>
@@ -120,7 +116,7 @@ function getNowLink(entry: NowEntry) {
       <div class="not-prose mt-4 grid gap-4">
         {
           PROJECTS.map(project => {
-            const shelfLink = getShelfLink(project.shelfId);
+            const shelfLink = resolveShelfLink(shelfUrl, project.shelfId);
             const linkedPost = project.postId
               ? postsById.get(project.postId)
               : undefined;
