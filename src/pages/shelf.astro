@@ -7,6 +7,7 @@ import Breadcrumb from "@/components/Breadcrumb.astro";
 import Main from "@/components/Main.astro";
 import Footer from "@/components/Footer.astro";
 import TerminalWindow from "@/components/TerminalWindow.astro";
+import GameDashboardSlot from "@/custom/GameDashboardSlot.astro";
 import {
   SHELF_CATEGORY_META,
   SHELF_ITEMS,
@@ -49,6 +50,12 @@ const posts = getSortedPosts(await getCollection("posts"));
   <Breadcrumb />
 
   <Main pageTitle={t.pages.shelfTitle} pageDesc={t.pages.shelfDesc}>
+    {
+      config.features.gameDashboard.enabled &&
+        config.features.gameDashboard.showOnShelf && (
+          <GameDashboardSlot config={config.features.gameDashboard} />
+        )
+    }
     <TerminalWindow title="shelf.db — ACG × CS archive" class="mb-6">
       <div class="mono space-y-2 text-xs sm:text-sm">
         <p>
@@ -309,6 +316,12 @@ const posts = getSortedPosts(await getCollection("posts"));
     }
 
     function applyFilter(clearAnchor = true) {
+      const gameSlot = document.querySelector<HTMLElement>(
+        "[data-game-dashboard-slot]"
+      );
+      if (gameSlot) {
+        gameSlot.hidden = activeCat !== "all" && activeCat !== "game";
+      }
       const { visible, categories, statuses } = filterShelf(
         cards,
         activeCat,

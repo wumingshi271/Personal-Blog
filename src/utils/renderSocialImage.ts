@@ -34,12 +34,22 @@ export async function renderSocialImage(
   title: string,
   highlight: string
 ) {
-  const length = Array.from(title).reduce(
+  const chars = Array.from(title);
+  const length = chars.reduce(
     (sum, char) => sum + (char.codePointAt(0)! < 128 ? 0.6 : 1),
     0
   );
   const size =
     length > 36 ? 50 : length > 25 ? 65 : length > 12 && length <= 15 ? 62 : 76;
+  let balancedWidth = 1000;
+  if (length > 15 && length <= 24) {
+    let targetChars = Math.ceil(length / 2);
+    // Avoid pushing CJK trailing punctuation (e.g. "，") to the start of line 2.
+    if (/^[，。？！、：；）》】”’,.?!:;)]$/.test(chars[targetChars] ?? "")) {
+      targetChars += 1;
+    }
+    balancedWidth = Math.min(1000, targetChars * size + 12);
+  }
   const card = box(
     {
       width: 1200,
@@ -96,10 +106,7 @@ export async function renderSocialImage(
                   lineHeight: 1.23,
                   wordBreak: "break-all",
                   overflow: "hidden",
-                  maxWidth:
-                    length > 15 && length <= 24
-                      ? Math.ceil(length / 2) * size + 12
-                      : 1000,
+                  maxWidth: balancedWidth,
                 },
                 fitText(title, 54)
               ),

@@ -20,7 +20,7 @@ export const NOW_ITEMS: NowEntry[] = [
   },
   {
     label: "writing",
-    value: "创建时间相同，分页时谁排在前面？",
+    value: "刚发布《两条记录在同一秒创建，分页时谁排在前面？》",
     projectId: "scaffold",
   },
   {

@@ -1,0 +1,13 @@
+---
+// Reserved extension slot for the future game dashboard feature
+// (developed on the `feature/game-dashboard` branch).
+// Renders nothing until `features.gameDashboard.enabled` is turned on and
+// an implementation is mounted here.
+import type { GameDashboardSlotProps } from "@/types/gameDashboard";
+
+type Props = GameDashboardSlotProps;
+
+const { compact = false, config } = Astro.props;
+void compact;
+void config;
+---

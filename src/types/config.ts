@@ -1,3 +1,18 @@
+import type {
+  GameDashboardConfig,
+  ResolvedGameDashboardConfig,
+} from "./gameDashboard";
+
+export type {
+  GameDashboardConfig,
+  GameDashboardMode,
+  GameDashboardSlotProps,
+  GameDashboardSnapshot,
+  GameMeter,
+  GameStatusEntry,
+  ResolvedGameDashboardConfig,
+} from "./gameDashboard";
+
 interface SiteConfig {
   /** Deployed URL of the site, e.g. "https://example.com" */
   url: string;
@@ -90,6 +105,8 @@ interface FeaturesConfig {
   toc?: boolean;
   /** Post comment system (e.g. Giscus backed by GitHub Discussions). */
   comments?: CommentsConfig;
+  /** Reserved extension interface for the future game status dashboard. */
+  gameDashboard?: GameDashboardConfig | false;
 }
 
 interface SocialLink {
@@ -151,7 +168,9 @@ type ResolvedSiteConfig = Required<
 export interface ResolvedAstroPaperConfig {
   site: ResolvedSiteConfig;
   posts: Required<PostsConfig>;
-  features: Required<FeaturesConfig>;
+  features: Omit<Required<FeaturesConfig>, "gameDashboard"> & {
+    gameDashboard: ResolvedGameDashboardConfig;
+  };
   socials: SocialLink[];
   shareLinks: ShareLink[];
 }

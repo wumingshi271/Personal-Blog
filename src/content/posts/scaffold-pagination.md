@@ -1,23 +1,26 @@
 ---
 title: 两条记录在同一秒创建，分页时谁排在前面？
-description: 同一份数据，只换一个索引，第一页就从 41 变成了 42。给创建时间补上第二个排序条件后，两次查询才得到同样的顺序。
-pubDatetime: 2026-12-12T00:00:00+08:00
+description: 同一份数据，只换一个索引，第一页就从 41 变成了 42。给排序补上唯一主键后顺序才稳定，再看翻页中途插入新记录时为什么还需要游标分页。
+pubDatetime: 2026-12-24T11:00:00+08:00
 ogHighlight: 41 → 42
-env: 实测 SQLite 3.51.0
-testedOn: 2026-12-12
+env: 实测 SQLite 3.51.0 · Scaffold 源码核对
+testedOn: 2026-12-24
 tags: [项目复盘, SQL, Java]
-draft: true
+featured: true
+draft: false
 ---
 
 假设列表里只有两条记录，编号分别是 41 和 42，创建时间都是上午十点整。每页只放一条，按创建时间倒序。第一页应该显示哪一条？
 
-只看时间，两个答案都说得通。这个区别在一页放得下两条记录时很容易被忽略。把页大小改成 1，谁排在前面就直接决定了第一页的内容。
+只看时间，两个答案都说得通。平时每页显示 10 条时，两条并列记录经常落在同一页里，先后颠倒也很容易被忽略。一旦翻页边界恰好切在它们中间——或者把页大小缩到 1——谁排在前面就会直接决定第一页看到谁，甚至让同一条记录在不同查询里来回跳页。
 
-下面的 SQL 在 SQLite 3.51.0 上实测。对于 H2 的 MySQL 兼容模式，我只查阅了项目的[测试配置](https://github.com/wumingshi271/Scaffold/blob/d59454d402ce422ec1e1ac4e1e80ff7d41534bf6/src/test/resources/application-test.yml#L1-L5)。
+结论先写在前面：**只按非唯一的时间字段分页，顺序本身就是未定义的。** 补上唯一主键作为第二排序条件，可以保证数据不变时每页结果唯一；如果翻页期间还会不断插入新数据，则需要进一步评估游标（Keyset）分页。
+
+下面的 SQL 实验与执行计划均在 **SQLite 3.51.0** 上实际运行验证。对于 Scaffold 项目的 H2 MySQL 兼容模式与 Java 测试断言，本文仅基于该提交的源码与[测试配置](https://github.com/wumingshi271/Scaffold/blob/d59454d402ce422ec1e1ac4e1e80ff7d41534bf6/src/test/resources/application-test.yml#L1-L5)做核对。
 
 ## 只换索引，第一页就变了
 
-下面是一个独立的小实验。用 SQLite 3.51.0 建一张临时表，先把索引里时间相同的记录按编号升序排列。
+下面是一个可以独立复现的最小实验。在 SQLite 3.51.0 中建一张临时表，插入两条创建时间完全相同的记录，先建一个「时间倒序、编号升序」的联合索引。
 
 ```sql
 CREATE TEMP TABLE t (
@@ -28,7 +31,7 @@ INSERT INTO t VALUES (41, '10:00'), (42, '10:00');
 CREATE INDEX idx ON t(created DESC, id ASC);
 ```
 
-每次都查两页。第一条查询只指定时间，第二条再要求编号大的排在前面。把两条语句里的 `OFFSET 0` 换成 `OFFSET 1` 就是第二页。
+分别用两条查询拉取两页（把 `OFFSET 0` 换成 `OFFSET 1` 就是第二页）：第一条只按创建时间倒序，第二条在时间相同时追加 `id DESC`。
 
 ```sql
 SELECT id FROM t
@@ -40,53 +43,98 @@ ORDER BY created DESC, id DESC
 LIMIT 1 OFFSET 0;
 ```
 
-保留表里的数据，换一个索引，再查一遍。
+接下来表里的数据一行不动，只把索引换成「时间倒序、编号倒序」，再跑一遍完全相同的两对查询。
 
 ```sql
 DROP INDEX idx;
 CREATE INDEX idx ON t(created DESC, id DESC);
 ```
 
-下面每一格都按「第一页 → 第二页」记录查询结果。
+顺手在每条查询前加上 `EXPLAIN QUERY PLAN`，把结果（按「第一页 → 第二页」记录）和执行计划摆在同一张表里：
 
-| 索引中同一时间的编号顺序 | 只按时间 | 时间相同再按编号倒序 |
-| ------------------------ | -------- | -------------------- |
-| 升序                     | 41 → 42  | 42 → 41              |
-| 倒序                     | 42 → 41  | 42 → 41              |
+| 索引定义                  | 只按 `created DESC`             | `created DESC, id DESC`                            |
+| ------------------------- | ------------------------------- | -------------------------------------------------- |
+| `(created DESC, id ASC)`  | **41 → 42**<br>覆盖索引顺序扫描 | **42 → 41**<br>覆盖索引扫描 + 临时 B-Tree 补排末项 |
+| `(created DESC, id DESC)` | **42 → 41**<br>覆盖索引顺序扫描 | **42 → 41**<br>覆盖索引顺序扫描（无需临时排序）    |
 
-两轮查询的页码、每页条数和偏移量都没动。单独检查页码计算，解释不了第一列结果为什么变了。区别在于原来的排序条件允许两种答案，数据库选择的访问顺序恰好让它们都出现了。其他数据库或执行计划未必会复现相同的变化。
+两轮查询的数据、页码、页大小和偏移量完全没变。如果只盯着应用层的页码计算查问题，根本解释不了第一列为什么从 `41 → 42` 翻成了 `42 → 41`。
 
-## 把先后顺序写进查询
+执行计划把原因摊在了明面上：当查询只写 `ORDER BY created DESC` 时，SQLite 在两种索引下都选择了 `SCAN t USING COVERING INDEX idx`，直接顺着索引里的物理顺序吐出结果——索引里并列记录的 `id` 是升序还是倒序，悄悄决定了第一页的答案。
 
-[Scaffold 的这次提交](https://github.com/wumingshi271/Scaffold/commit/d59454d402ce422ec1e1ac4e1e80ff7d41534bf6)里，分页查询原来只按创建时间倒序。改动落在 [UserServiceImpl.java 的第 71 行](https://github.com/wumingshi271/Scaffold/blob/d59454d402ce422ec1e1ac4e1e80ff7d41534bf6/src/main/java/com/personal/scaffold/modules/service/impl/UserServiceImpl.java#L68-L72)。
+而补上 `, id DESC` 后，不仅结果稳定固定为 `42 → 41`，还能观察到一条顺带的索引细节：在 `(created DESC, id ASC)` 上，SQLite 需要追加一步 `USE TEMP B-TREE FOR LAST TERM OF ORDER BY` 给并列项重排；换成 `(created DESC, id DESC)` 后，索引顺序与 `ORDER BY` 完全对齐，临时排序步也随之消失。不同数据库优化器的具体计划会有差异，但「缺少唯一决胜键就不存在确定顺序」这条规则通用。
 
-```diff
+## 把先后顺序写进查询和测试
+
+[Scaffold 的这次修复提交](https://github.com/wumingshi271/Scaffold/commit/d59454d402ce422ec1e1ac4e1e80ff7d41534bf6)里，用户分页查询原本只按创建时间倒序。改动落在 [UserServiceImpl.java 第 68–72 行](https://github.com/wumingshi271/Scaffold/blob/d59454d402ce422ec1e1ac4e1e80ff7d41534bf6/src/main/java/com/personal/scaffold/modules/service/impl/UserServiceImpl.java#L68-L72)：
+
+```diff file="UserServiceImpl.java"
 - .orderByDesc(SysUser::getCreateTime);
 + .orderByDesc(SysUser::getCreateTime, SysUser::getId);
 ```
 
-[建表语句](https://github.com/wumingshi271/Scaffold/blob/d59454d402ce422ec1e1ac4e1e80ff7d41534bf6/src/main/resources/sql/sys_user.sql#L1-L8)把 `id` 定义为主键。即使时间完全相同，两个不同的记录也不会再打平。编号在这里用来约定并列时的顺序，单凭它无法还原同一秒内的精确创建时刻。
+[建表语句](https://github.com/wumingshi271/Scaffold/blob/d59454d402ce422ec1e1ac4e1e80ff7d41534bf6/src/main/resources/sql/sys_user.sql#L1-L8)把 `id` 定义为主键。即使两条记录的 `create_time` 落在同一秒，主键的唯一性也能让排序彻底消歧。需要注意语义边界：`id` 在这里负责约定**确定的并列顺序**，本身并不能反推出同一秒内谁的物理创建时间更早。
 
-[对应的接口测试](https://github.com/wumingshi271/Scaffold/blob/d59454d402ce422ec1e1ac4e1e80ff7d41534bf6/src/test/java/com/personal/scaffold/modules/controller/UserControllerTests.java#L73-L82)有一个值得保留的细节。它先创建两条记录，再把创建时间都改成 `2026-01-01 10:00:00`。这样，即使测试机器很慢，也能稳定构造时间相同的情况。接下来每页查一条，分别断言第一页拿到后创建的那条、第二页拿到先创建的那条。只断言总数等于 2，顺序颠倒也能通过。
+同样值得保留的是[对应接口测试的构造方式](https://github.com/wumingshi271/Scaffold/blob/d59454d402ce422ec1e1ac4e1e80ff7d41534bf6/src/test/java/com/personal/scaffold/modules/controller/UserControllerTests.java#L73-L82)。测试没有指望两次 `INSERT` 碰巧落进同一秒，而是先插入两条用户记录，再显式把它们的 `create_time` 都改成 `2026-01-01 10:00:00`，最后以 `pageSize = 1` 查两页，分别断言第一页拿到后插入的 `id`、第二页拿到先插入的 `id`。
 
-分页参数还有一组单独的检查。[不传参数时](https://github.com/wumingshi271/Scaffold/blob/d59454d402ce422ec1e1ac4e1e80ff7d41534bf6/src/test/java/com/personal/scaffold/modules/controller/UserControllerTests.java#L53-L55)，测试期望默认第 1 页、每页 10 条。[传空值、页码为 0 或页大小为 101 时](https://github.com/wumingshi271/Scaffold/blob/d59454d402ce422ec1e1ac4e1e80ff7d41534bf6/src/test/java/com/personal/scaffold/modules/controller/UserControllerTests.java#L62-L71)，测试期望响应体里的业务码是 `40000`。[参数定义](https://github.com/wumingshi271/Scaffold/blob/d59454d402ce422ec1e1ac4e1e80ff7d41534bf6/src/main/java/com/personal/scaffold/modules/dto/UserPageQueryDTO.java#L13-L22)也把非空和取值范围分开约束。
+这种写法排除了测试机器快慢带来的偶然性。如果测试只断言 `total == 2`，或者一页拉完两条记录，排序漂移就不会报警。
+
+顺带一提，同一套测试还把分页入参边界拆开验证了：[不传参数时](https://github.com/wumingshi271/Scaffold/blob/d59454d402ce422ec1e1ac4e1e80ff7d41534bf6/src/test/java/com/personal/scaffold/modules/controller/UserControllerTests.java#L53-L55)期望默认第 1 页、每页 10 条；[传空值、页码为 0 或页大小为 101 时](https://github.com/wumingshi271/Scaffold/blob/d59454d402ce422ec1e1ac4e1e80ff7d41534bf6/src/test/java/com/personal/scaffold/modules/controller/UserControllerTests.java#L62-L71)期望业务码返回 `40000`；[参数 DTO](https://github.com/wumingshi271/Scaffold/blob/d59454d402ce422ec1e1ac4e1e80ff7d41534bf6/src/main/java/com/personal/scaffold/modules/dto/UserPageQueryDTO.java#L13-L22) 则把非空校验与取值范围分别标清楚。
 
 ## 翻页途中多出一条记录呢
 
-假设第一次查询拿到了 42。翻页前，往刚才的临时表插入一条时间更晚的记录。
+补上第二排序键之后，是不是再也不会跨页重复了？并不。
+
+继续用上面的临时表和 `(created DESC, id DESC)` 索引。假设用户刚看完第一页（拿到 `42`），在点击「下一页」之前，系统插入了一条更新的记录 `43`。
 
 ```sql
 INSERT INTO t VALUES (43, '10:01');
 
+-- 传统 OFFSET 翻第二页
 SELECT id FROM t
 ORDER BY created DESC, id DESC
 LIMIT 1 OFFSET 1;
 ```
 
-现在顺序是 43、42、41。第二页跳过 43，读到的又是 42。每一次查询的顺序都很明确，两次请求面对的数据却变了。
+此刻全表倒序是 `43、42、41`。`OFFSET 1` 跳过刚插进来的 `43`，返回给第二页的依然是 **`42`**。每一次单表查询的顺序都完全确定，问题出在两次请求之间数据集发生了位移——`OFFSET` 按「跳过前 N 行」计数，新行一进来，旧行就会整体往后推一格。
 
-所以这次改动能保证的是，**数据不变时，每条记录都有确定的位置**。如果列表在翻页期间频繁插入新内容，还要单独考虑是否从上一页最后一条记录的时间和编号继续往后查。
+如果业务要求翻页过程中不能因为顶部新增而看到重复项，可以把定位方式从「跳过几行」换成「从上一页最后一条记录的 `(created, id)` 继续往后查」，也就是游标（Keyset / Seek）分页。在刚才插入 `43` 后的同一张表上实测：
 
-上面列出的是该版本测试代码中的断言，本文没有重跑这套 Java 测试，也没有在 MySQL 上测量执行计划。
+```sql
+-- 传入上一页最后一条记录的游标 ('10:00', 42)
+SELECT id FROM t
+WHERE (created, id) < ('10:00', 42)
+ORDER BY created DESC, id DESC
+LIMIT 1;
+```
 
-我把这两种现象整理在了 [《数据密集型应用系统设计》的分页笔记](../../shelf/?cat=book#shelf-ddia)里。索引章节解释了为什么同一份数据换个索引，排在第一的记录就可能变了。事务章节则提醒我先确认两次查询能不能看到同一份数据。
+这条查询在 SQLite 3.51.0 上直接返回 **`41`**，跳过了重复的 `42`，且执行计划从全索引顺序扫描变为 `SEARCH t USING COVERING INDEX idx (created<?)`，不再随着翻页加深而线性跳过前面所有行。如果目标数据库或 ORM 不便直接写行值元组比较，也可以等价展开成：
+
+```sql
+SELECT id FROM t
+WHERE created < '10:00'
+   OR (created = '10:00' AND id < 42)
+ORDER BY created DESC, id DESC
+LIMIT 1;
+```
+
+在 SQLite 3.51.0 上，展开写法得到完全一致的结果（`41`）和索引检索计划。
+
+把三种写法放到工程取舍里看，其实各有边界：
+
+| 方案                                  | 静态数据顺序稳定          | 新增记录防跨页重复 | 支持直接跳第 N 页    | 典型适用场景                     |
+| ------------------------------------- | ------------------------- | ------------------ | -------------------- | -------------------------------- |
+| 只按时间 `OFFSET`                     | 不稳定（受索引/计划影响） | 否                 | 是                   | 不推荐用于分页                   |
+| 时间 + 主键 `OFFSET`（Scaffold 当前） | **稳定**                  | 否                 | **是**               | 后台管理列表、低频写入、需要跳页 |
+| 时间 + 主键 游标 / Keyset             | **稳定**                  | **是**             | 否（仅支持前后翻页） | 信息流、日志流、高频写入深翻页   |
+
+Scaffold 属于后台用户管理表格，需要页码跳转且同一批翻页内写入频率低，用「时间 + 主键 `OFFSET`」补齐确定性是最贴合成本的改法；但如果换成高频写入的时间线或无限滚动列表，就要果断切换到游标分页。
+
+## 验证边界与延伸阅读
+
+- **本文实测范围**：上文所有建表、切换索引、并发插入、游标分页 SQL 及其 `EXPLAIN QUERY PLAN` 输出，均在本地 SQLite 3.51.0 实际运行核对过。
+- **未重跑范围**：Scaffold 仓库的 Java 单元测试断言与 H2 配置来自提交 `d59454d` 源码阅读，本文没有在本地重新执行 Maven 测试，也没有在生产 MySQL 上采集真实执行计划。
+
+如果你对背后的仓库上下文和理论依据感兴趣，可以顺着这两处继续看：
+
+- 项目卡片与原始代码入口：[关于页 · Scaffold 项目实践](../../about/#project-scaffold)
+- 索引顺序与跨请求快照隔离的读书摘录：[《数据密集型应用系统设计》的分页笔记](../../shelf/?cat=book#shelf-ddia)

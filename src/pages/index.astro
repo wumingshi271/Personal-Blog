@@ -5,6 +5,7 @@ import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import TerminalHero from "@/components/TerminalHero.astro";
+import GameDashboardSlot from "@/custom/GameDashboardSlot.astro";
 import Card from "@/components/Card.astro";
 import PostRow from "@/components/PostRow.astro";
 import { getSortedPosts } from "@/utils/getSortedPosts";
@@ -36,6 +37,13 @@ const recent = posts
       hasFeatured={featured.length > 0}
       hasRecent={recent.length > 0}
     />
+    {
+      config.features.showShelf &&
+        config.features.gameDashboard.enabled &&
+        config.features.gameDashboard.showOnHome && (
+          <GameDashboardSlot compact config={config.features.gameDashboard} />
+        )
+    }
     {
       featured.length > 0 && (
         <section id="featured" class="post-section">
