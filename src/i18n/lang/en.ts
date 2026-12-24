@@ -7,6 +7,7 @@ export default {
     tags: "Tags",
     about: "About",
     archives: "Archives",
+    shelf: "Shelf",
     search: "Search",
   },
   post: {
@@ -53,6 +54,9 @@ export default {
 
     searchTitle: "Search",
     searchDesc: "Search any article ...",
+
+    shelfTitle: "ACG & Reading Shelf",
+    shelfDesc: "Anime, games, and technical books tracked in terminal style.",
   },
   a11y: {
     skipToContent: "Skip to content",

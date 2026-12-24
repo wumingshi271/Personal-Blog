@@ -18,10 +18,6 @@ if (config.features.search !== "pagefind" && notFoundUrl) {
   return Astro.rewrite(notFoundUrl);
 }
 
-const backUrl = config.features.showBackButton
-  ? `${Astro.url.pathname}`
-  : getRelativeLocaleUrl(locale, "");
-
 const pagefindBundlePath = getAssetPath("pagefind/");
 
 const t = useTranslations(locale);
@@ -36,7 +32,6 @@ const t = useTranslations(locale);
     <div
       id="pagefind-search"
       transition:persist
-      data-backurl={backUrl}
       data-bundle-path={pagefindBundlePath}
     >
     </div>
@@ -46,6 +41,8 @@ const t = useTranslations(locale);
 </Layout>
 
 <script>
+  import { rememberListing } from "@/scripts/backUrl";
+
   function initSearch() {
     const pageFindSearch: HTMLElement | null =
       document.querySelector("#pagefind-search");
@@ -64,7 +61,8 @@ const t = useTranslations(locale);
       const { PagefindUI } = await import("@pagefind/default-ui");
 
       if (import.meta.env.DEV) {
-        pageFindSearch.textContent = "全文搜索使用生产索引。请运行 pnpm build，再运行 pnpm preview 查看搜索结果。";
+        pageFindSearch.textContent =
+          "全文搜索使用生产索引。请运行 pnpm build，再运行 pnpm preview 查看搜索结果。";
         return;
       }
 
@@ -74,9 +72,13 @@ const t = useTranslations(locale);
         bundlePath,
         baseUrl: import.meta.env.BASE_URL.replace(/\/?$/, "/"),
         translations: {
-          placeholder: "搜索文章", clear_search: "清除", load_more: "显示更多",
-          search_label: "全文搜索", zero_results: "没有找到与「[SEARCH_TERM]」相关的文章",
-          one_result: "找到 1 篇相关文章", many_results: "找到 [COUNT] 篇相关文章",
+          placeholder: "搜索文章",
+          clear_search: "清除",
+          load_more: "显示更多",
+          search_label: "全文搜索",
+          zero_results: "没有找到与「[SEARCH_TERM]」相关的文章",
+          one_result: "找到 1 篇相关文章",
+          many_results: "找到 [COUNT] 篇相关文章",
           searching: "正在搜索「[SEARCH_TERM]」",
         },
         showImages: false,
@@ -85,9 +87,7 @@ const t = useTranslations(locale);
           params.set("q", term); // Update the `q` parameter in the URL
           history.replaceState(history.state, "", "?" + params.toString()); // Push the new URL without reloading
 
-          const backUrl =
-            pageFindSearch?.dataset?.backurl ?? window.location.pathname;
-          sessionStorage.setItem("backUrl", `${backUrl}?${params.toString()}`);
+          rememberListing();
 
           return term;
         },
@@ -106,8 +106,13 @@ const t = useTranslations(locale);
       clearButton?.addEventListener("click", resetSearchParam);
 
       function resetSearchParam(e: Event) {
-        if ((e.target as HTMLInputElement)?.value.trim() === "") {
+        if (
+          e.type === "click" ||
+          (e.target as HTMLInputElement).value.trim() === ""
+        ) {
+          params.delete("q");
           history.replaceState(history.state, "", window.location.pathname);
+          rememberListing();
         }
       }
     });

@@ -1,11 +1,14 @@
 ---
 import config from "@/config";
+import { getRelativeLocaleUrl } from "astro:i18n";
 import IconRss from "@/assets/icons/IconRss.svg";
 import { getAssetPath } from "@/utils/withBase";
 
 interface Props {
   noMarginTop?: boolean;
 }
+
+const githubSocial = config.socials.find(s => s.name === "github");
 ---
 
 <footer class="app-layout mt-auto">
@@ -15,8 +18,28 @@ interface Props {
         `// © ${new Date().getFullYear()} ${config.site.author} · built with Astro`
       }
     </span>
-    <a class="mono" href={getAssetPath("rss.xml")}>
-      <IconRss width={16} height={16} /> RSS 订阅
-    </a>
+    <div class="mono flex flex-wrap items-center gap-4">
+      {
+        githubSocial && (
+          <a
+            href={githubSocial.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={githubSocial.linkTitle ?? "GitHub"}
+          >
+            GitHub ↗
+          </a>
+        )
+      }
+      <a href={getAssetPath("llms.txt")}>llms.txt</a>
+      <a
+        href={getRelativeLocaleUrl(
+          Astro.currentLocale ?? config.site.lang,
+          "subscribe"
+        )}
+      >
+        <IconRss width={16} height={16} /> RSS 订阅
+      </a>
+    </div>
   </div>
 </footer>

@@ -5,29 +5,45 @@ import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import TerminalHero from "@/components/TerminalHero.astro";
+import GameDashboardSlot from "@/custom/GameDashboardSlot.astro";
 import Card from "@/components/Card.astro";
+import PostRow from "@/components/PostRow.astro";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import config from "@/config";
 
 const posts = getSortedPosts(await getCollection("posts"));
 const featured = posts.filter(post => post.data.featured);
+const activityTime = ({ data }: (typeof posts)[number]) =>
+  Math.max(
+    data.pubDatetime.getTime(),
+    data.modDatetime?.getTime() ?? -Infinity
+  );
 const recent = posts
   .filter(post => !post.data.featured)
-  .sort(
-    (a, b) =>
-      (b.data.modDatetime ?? b.data.pubDatetime).getTime() -
-      (a.data.modDatetime ?? a.data.pubDatetime).getTime()
-  )
+  .sort((a, b) => activityTime(b) - activityTime(a))
   .slice(0, config.posts.perIndex);
 ---
 
 <Layout>
   <Header />
-  <main id="main-content" class="app-layout journal-home">
+  <main
+    id="main-content"
+    class="app-layout journal-home"
+    data-backurl={config.features.showBackButton
+      ? Astro.url.pathname
+      : undefined}
+  >
     <TerminalHero
       hasFeatured={featured.length > 0}
       hasRecent={recent.length > 0}
     />
+    {
+      config.features.showShelf &&
+        config.features.gameDashboard.enabled &&
+        config.features.gameDashboard.showOnHome && (
+          <GameDashboardSlot compact config={config.features.gameDashboard} />
+        )
+    }
     {
       featured.length > 0 && (
         <section id="featured" class="post-section">
@@ -43,8 +59,9 @@ const recent = posts
             </a>
           </div>
           <ul>
-            {featured.map(post => (
-              <Card {...post} variant="h3" />
+            <Card {...featured[0]} context="featured" />
+            {featured.slice(1).map(post => (
+              <PostRow {post} context="featured" />
             ))}
           </ul>
         </section>
@@ -68,7 +85,7 @@ const recent = posts
           </div>
           <ul>
             {recent.map(post => (
-              <Card {...post} variant="h3" />
+              <PostRow {post} context="recent" />
             ))}
           </ul>
         </section>
@@ -78,9 +95,3 @@ const recent = posts
   </main>
   <Footer />
 </Layout>
-<script>
-  document.addEventListener("astro:page-load", () => {
-    if (document.querySelector(".journal-home"))
-      sessionStorage.setItem("backUrl", location.pathname);
-  });
-</script>

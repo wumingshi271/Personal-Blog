@@ -6,6 +6,7 @@
  */
 import userConfig from "@/astro-paper.config";
 import type { ResolvedAstroPaperConfig } from "./types/config";
+import { resolveGameDashboardConfig } from "./types/gameDashboard";
 import { PUBLIC_GOOGLE_SITE_VERIFICATION } from "astro:env/client";
 
 const DEFAULT_OG_IMAGE = "default-og.jpg";
@@ -30,10 +31,15 @@ const config: ResolvedAstroPaperConfig = {
     lightAndDarkMode: userConfig.features?.lightAndDarkMode ?? true,
     dynamicOgImage: userConfig.features?.dynamicOgImage ?? true,
     showArchives: userConfig.features?.showArchives ?? true,
+    showShelf: userConfig.features?.showShelf ?? true,
     showBackButton: userConfig.features?.showBackButton ?? true,
     editPost: userConfig.features?.editPost ?? { enabled: false },
     search: userConfig.features?.search ?? "pagefind",
     toc: userConfig.features?.toc ?? true,
+    comments: userConfig.features?.comments ?? false,
+    gameDashboard: resolveGameDashboardConfig(
+      userConfig.features?.gameDashboard
+    ),
   },
   socials: userConfig.socials ?? [],
   shareLinks: userConfig.shareLinks ?? [],

@@ -1,3 +1,18 @@
+import type {
+  GameDashboardConfig,
+  ResolvedGameDashboardConfig,
+} from "./gameDashboard";
+
+export type {
+  GameDashboardConfig,
+  GameDashboardMode,
+  GameDashboardSlotProps,
+  GameDashboardSnapshot,
+  GameMeter,
+  GameStatusEntry,
+  ResolvedGameDashboardConfig,
+} from "./gameDashboard";
+
 interface SiteConfig {
   /** Deployed URL of the site, e.g. "https://example.com" */
   url: string;
@@ -34,6 +49,26 @@ interface PostsConfig {
   scheduledPostMargin?: number;
 }
 
+export interface GiscusCommentsConfig {
+  provider: "giscus";
+  /** GitHub repository in "owner/repo" format */
+  repo: `${string}/${string}`;
+  /** Repository ID from https://giscus.app */
+  repoId: string;
+  /** Discussion category name, e.g. "Announcements" or "General" */
+  category: string;
+  /** Discussion category ID from https://giscus.app */
+  categoryId: string;
+  mapping?: "pathname" | "url" | "title" | "og:title";
+  strict?: boolean;
+  reactionsEnabled?: boolean;
+  emitMetadata?: boolean;
+  inputPosition?: "top" | "bottom";
+  lang?: string;
+}
+
+export type CommentsConfig = GiscusCommentsConfig | false;
+
 interface FeaturesConfig {
   /** Enable light/dark mode toggle. Defaults to true. */
   lightAndDarkMode?: boolean;
@@ -45,6 +80,8 @@ interface FeaturesConfig {
   dynamicOgImage?: boolean;
   /** Show the /archives page and link it in nav. Defaults to true. */
   showArchives?: boolean;
+  /** Show the /shelf ACG & reading archive page in nav. Defaults to true. */
+  showShelf?: boolean;
   /** Show back button on post detail pages. Defaults to true. */
   showBackButton?: boolean;
   /** "Edit page" link shown on post detail pages. */
@@ -62,10 +99,14 @@ interface FeaturesConfig {
   search?: "pagefind" | false;
   /**
    * Table of contents on posts with 2+ h2/h3 headings: beside the post from
-   * 1280px, in the floating button below that. Defaults to true. Turn it off
+   * 1280px, inline on phones and in a popover in between. Turn it off
    * for one post with `hideToc: true` in its frontmatter.
    */
   toc?: boolean;
+  /** Post comment system (e.g. Giscus backed by GitHub Discussions). */
+  comments?: CommentsConfig;
+  /** Reserved extension interface for the future game status dashboard. */
+  gameDashboard?: GameDashboardConfig | false;
 }
 
 interface SocialLink {
@@ -127,7 +168,9 @@ type ResolvedSiteConfig = Required<
 export interface ResolvedAstroPaperConfig {
   site: ResolvedSiteConfig;
   posts: Required<PostsConfig>;
-  features: Required<FeaturesConfig>;
+  features: Omit<Required<FeaturesConfig>, "gameDashboard"> & {
+    gameDashboard: ResolvedGameDashboardConfig;
+  };
   socials: SocialLink[];
   shareLinks: ShareLink[];
 }

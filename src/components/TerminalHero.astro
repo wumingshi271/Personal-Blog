@@ -1,9 +1,15 @@
 ---
-import { Image } from "astro:assets";
+import { getImage, Image } from "astro:assets";
+import { getCollection } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import opinionPortrait from "@/assets/opinion.jpg";
 import TerminalWindow from "./TerminalWindow.astro";
 import { getAssetPath } from "@/utils/withBase";
+import type { ShellRoute } from "@/utils/blogCommands";
+import { getSortedPosts } from "@/utils/getSortedPosts";
+import { getUniqueTags } from "@/utils/getUniqueTags";
+import { NOW_ITEMS, NOW_UPDATED } from "@/data/about";
+import { SHELF_ITEMS } from "@/data/shelf";
 import config from "@/config";
 
 type Props = {
@@ -13,6 +19,81 @@ type Props = {
 
 const { hasFeatured, hasRecent } = Astro.props;
 const locale = Astro.currentLocale ?? config.site.lang;
+const publicPosts = getSortedPosts(await getCollection("posts"));
+const uniqueTags = getUniqueTags(publicPosts);
+const smallAvatar = await getImage({
+  src: opinionPortrait,
+  width: 64,
+  height: 64,
+  widths: [64, 96],
+  format: "webp",
+});
+
+const routes: ShellRoute[] = [
+  {
+    name: "posts/",
+    href: getRelativeLocaleUrl(locale, "posts"),
+    description: `${publicPosts.length} 篇文章`,
+  },
+  {
+    name: "tags/",
+    href: getRelativeLocaleUrl(locale, "tags"),
+    description: `${uniqueTags.length} 个标签`,
+  },
+  {
+    name: "about.md",
+    href: getRelativeLocaleUrl(locale, "about"),
+    description: "近况、项目与工具",
+  },
+  {
+    name: "subscribe/",
+    href: getRelativeLocaleUrl(locale, "subscribe"),
+    description: "订阅说明",
+  },
+  { name: "rss.xml", href: getAssetPath("rss.xml"), description: "RSS 订阅源" },
+  { name: "llms.txt", href: getAssetPath("llms.txt"), description: "站点索引" },
+];
+if (config.features.showArchives)
+  routes.push({
+    name: "archives/",
+    href: getRelativeLocaleUrl(locale, "archives"),
+    description: "按年月归档",
+  });
+if (config.features.showShelf)
+  routes.push({
+    name: "shelf/",
+    href: getRelativeLocaleUrl(locale, "shelf"),
+    description: `${SHELF_ITEMS.length} 份书影音游档案`,
+  });
+if (config.features.search !== false)
+  routes.push({
+    name: "search/",
+    href: getRelativeLocaleUrl(locale, "search"),
+    description: "文章全文搜索",
+  });
+if (hasFeatured)
+  routes.push({
+    name: "featured/",
+    href: "#featured",
+    description: "精选文章",
+  });
+if (hasRecent)
+  routes.push({
+    name: "recent/",
+    href: "#recent-posts",
+    description: "最近更新",
+  });
+
+const shellMeta = JSON.stringify({
+  author: config.site.author,
+  description: config.site.description,
+  postCount: publicPosts.length,
+  tagCount: uniqueTags.length,
+  shelfCount: SHELF_ITEMS.length,
+  nowUpdated: NOW_UPDATED,
+  nowLines: NOW_ITEMS.map(item => `${item.label}: ${item.value}`),
+  routes,
+}).replace(/</g, "\\u003c");
 ---
 
 <section class="hero">
@@ -43,28 +124,326 @@ const locale = Astro.currentLocale ?? config.site.lang;
       >
       {hasFeatured && <a href="#featured">featured/</a>}
       {hasRecent && <a href="#recent-posts">recent/</a>}
-      <a href={getRelativeLocaleUrl(locale, "tags")}>tags/</a>
-      <a href={getAssetPath("rss.xml")}>rss.xml</a>
+      {
+        config.features.showShelf && (
+          <a
+            class="ls-desktop-link"
+            href={getRelativeLocaleUrl(locale, "shelf")}
+          >
+            shelf/
+          </a>
+        )
+      }
+      <a class="ls-desktop-link" href={getRelativeLocaleUrl(locale, "tags")}
+        >tags/</a
+      >
+      <a class="ls-desktop-link" href={getAssetPath("rss.xml")}>rss.xml</a>
     </p>
 
-    <p class="hero-cmd hero-prompt" aria-hidden="true">
-      <span class="ps1">$</span>
-      <span>_</span>
-    </p>
+    <div
+      class="hero-shell-log mono"
+      id="hero-shell-log"
+      aria-live="polite"
+      hidden
+    >
+    </div>
+
+    <form class="hero-cmd hero-prompt" id="hero-shell-form" autocomplete="off">
+      <label for="hero-shell-input" class="sr-only">输入终端命令</label>
+      <span class="ps1" aria-hidden="true">$</span>
+      <input
+        id="hero-shell-input"
+        type="text"
+        class="hero-shell-input mono"
+        placeholder={config.features.lightAndDarkMode
+          ? "输入 help / neofetch / cat now.md / theme"
+          : "输入 help / neofetch / cat now.md"}
+        spellcheck="false"
+      />
+    </form>
   </TerminalWindow>
 
-  <TerminalWindow as="figure" title="avatar.jpg" class="avatar-viewer">
-    <Image
-      src={opinionPortrait}
-      alt="头像：黑塔（崩坏：星穹铁道）举手说“我有意见”"
-      width={384}
-      widths={[180, 240, 384, 576]}
-      sizes="clamp(11rem, 22vw, 15rem)"
-      format="webp"
-      loading="lazy"
-    />
+  <TerminalWindow as="figure" title="avatar.webp" class="avatar-viewer">
+    <picture>
+      <source
+        media="(max-width: 48rem)"
+        srcset={smallAvatar.srcSet.attribute}
+      />
+      <Image
+        src={opinionPortrait}
+        alt="头像：黑塔（崩坏：星穹铁道）举手说“我有意见”"
+        width={384}
+        widths={[180, 240, 384, 576]}
+        sizes="clamp(11rem, 22vw, 15rem)"
+        format="webp"
+        loading="eager"
+        fetchpriority="high"
+      />
+    </picture>
     <figcaption slot="status" class="avatar-status mono">
-      {opinionPortrait.width}×{opinionPortrait.height} · JPEG
+      {opinionPortrait.width}×{opinionPortrait.height} · WEBP
     </figcaption>
   </TerminalWindow>
 </section>
+
+<script
+  id="hero-shell-meta"
+  type="application/json"
+  is:inline
+  set:html={shellMeta}
+/>
+
+<script>
+  import { canSwitchTheme } from "@/scripts/theme";
+  import {
+    completeCommand,
+    resolveShellPath,
+    type ShellRoute,
+  } from "@/utils/blogCommands";
+
+  type ShellMeta = {
+    author: string;
+    description: string;
+    postCount: number;
+    tagCount: number;
+    shelfCount: number;
+    nowUpdated: string;
+    nowLines: string[];
+    routes: ShellRoute[];
+  };
+
+  const COMMAND_LIST = [
+    "help",
+    "whoami",
+    "neofetch",
+    "ls",
+    "ls -la",
+    "cat intro.txt",
+    "cat now.md",
+    ...(canSwitchTheme ? ["theme", "theme dark", "theme light"] : []),
+    "search",
+    "clear",
+  ];
+
+  function initHeroShell() {
+    const form = document.getElementById(
+      "hero-shell-form"
+    ) as HTMLFormElement | null;
+    const input = document.getElementById(
+      "hero-shell-input"
+    ) as HTMLInputElement | null;
+    const log = document.getElementById("hero-shell-log");
+    const metaEl = document.getElementById("hero-shell-meta");
+    if (!form || !input || !log || !metaEl?.textContent || form.dataset.wired) {
+      return;
+    }
+    form.dataset.wired = "true";
+
+    const meta = JSON.parse(metaEl.textContent) as ShellMeta;
+    const names = meta.routes.map(route => route.name);
+    const commands = [
+      ...COMMAND_LIST,
+      ...names.map(name => `cd ${name}`),
+      ...names.map(name => `open ${name}`),
+    ];
+    const history: string[] = [];
+    let historyCursor = -1;
+
+    function appendOutput(cmd: string, lines: string[], tone?: "err" | "ok") {
+      log!.hidden = false;
+      const entry = document.createElement("div");
+      entry.className = "hero-shell-entry";
+
+      const echo = document.createElement("div");
+      echo.className = "hero-shell-echo";
+      echo.textContent = `$ ${cmd}`;
+      entry.append(echo);
+
+      for (const line of lines) {
+        const row = document.createElement("div");
+        row.className = tone
+          ? `hero-shell-line hero-shell-${tone}`
+          : "hero-shell-line";
+        row.textContent = line;
+        entry.append(row);
+      }
+
+      log!.append(entry);
+      // Keep the embedded log compact so the hero stays clean.
+      while (log!.children.length > 4) {
+        log!.firstElementChild?.remove();
+      }
+      log!.scrollTop = log!.scrollHeight;
+    }
+
+    function runCommand(raw: string) {
+      const cmd = raw.trim();
+      if (!cmd) return;
+      history.push(cmd);
+      historyCursor = history.length;
+
+      const lower = cmd.toLowerCase();
+      const [head] = lower.split(/\s+/);
+      const query = cmd.slice(head.length).trim();
+      const arg = query.toLowerCase();
+
+      if (lower === "clear" || lower === "cls") {
+        log!.textContent = "";
+        log!.hidden = true;
+        return;
+      }
+      if (head === "help" || head === "?") {
+        appendOutput(cmd, [
+          "help · whoami · neofetch · cat intro.txt · cat now.md",
+          "ls -la 查看目录，cd 或 open 打开列出的名称",
+          canSwitchTheme
+            ? "theme [dark|light] · search [关键词] · clear"
+            : "search [关键词] · clear",
+        ]);
+        return;
+      }
+      if (head === "whoami") {
+        appendOutput(cmd, [
+          `${meta.author} · CS × ACG blogger (Catppuccin + Astro)`,
+        ]);
+        return;
+      }
+      if (head === "neofetch") {
+        const theme =
+          document.documentElement.dataset.theme === "light"
+            ? "Catppuccin Latte (light)"
+            : "Catppuccin Mocha (dark)";
+        appendOutput(
+          cmd,
+          [
+            `${meta.author}@blog`,
+            "--------------------------",
+            "OS:      Astro 7 Static SSG",
+            `Theme:   ${theme}`,
+            `Posts:   ${meta.postCount} public · ${meta.tagCount} tags`,
+            `Shelf:   ${meta.shelfCount} anime / game / book entries`,
+            "Shortcut: Ctrl+K (Command Palette)",
+          ],
+          "ok"
+        );
+        return;
+      }
+      if (head === "ls") {
+        if (arg.includes("-l") || arg.includes("-a")) {
+          appendOutput(
+            cmd,
+            meta.routes.map(
+              ({ name, description }) =>
+                `${name.endsWith("/") ? "drwxr-xr-x" : "-rw-r--r--"}  ${name.padEnd(12)} ${description}`
+            )
+          );
+        } else {
+          appendOutput(cmd, [names.join("  ")]);
+        }
+        return;
+      }
+      if (head === "cat") {
+        if (arg === "intro.txt") {
+          appendOutput(cmd, [meta.description]);
+        } else if (arg === "now.md" || arg === "now") {
+          appendOutput(cmd, [`# now (${meta.nowUpdated})`, ...meta.nowLines]);
+        } else {
+          appendOutput(
+            cmd,
+            [`cat: ${arg || "(empty)"}: 试试 cat intro.txt 或 cat now.md`],
+            "err"
+          );
+        }
+        return;
+      }
+      if (head === "theme" && canSwitchTheme) {
+        if (arg === "dark" || arg === "light") {
+          window.dispatchEvent(
+            new CustomEvent("blog:set-theme", { detail: { theme: arg } })
+          );
+          appendOutput(cmd, [`theme switched -> ${arg}`], "ok");
+        } else {
+          window.dispatchEvent(new CustomEvent("blog:toggle-theme"));
+          appendOutput(
+            cmd,
+            [`theme toggled -> ${document.documentElement.dataset.theme}`],
+            "ok"
+          );
+        }
+        return;
+      }
+      if (head === "search" || head === "cmdk") {
+        window.dispatchEvent(
+          new CustomEvent("blog:open-cmdk", { detail: { query } })
+        );
+        return;
+      }
+      if (head === "cd" || head === "open") {
+        const target = resolveShellPath(meta.routes, arg);
+        if (target) {
+          window.location.assign(target);
+          return;
+        }
+        appendOutput(
+          cmd,
+          [`${head}: ${arg || "~"}: 可选 ${names.join("  ")}`],
+          "err"
+        );
+        return;
+      }
+      if (lower.includes("rm -rf")) {
+        appendOutput(
+          cmd,
+          ["permission denied: 静态站点很安全，不过想法很大胆 :)"],
+          "err"
+        );
+        return;
+      }
+
+      appendOutput(
+        cmd,
+        [`bash: ${head}: command not found (输入 help 查看可用指令)`],
+        "err"
+      );
+    }
+
+    let composing = false;
+    input.addEventListener("compositionstart", () => {
+      composing = true;
+    });
+    input.addEventListener("compositionend", () => {
+      composing = false;
+    });
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      if (composing) return;
+      const val = input.value;
+      input.value = "";
+      runCommand(val);
+    });
+
+    input.addEventListener("keydown", event => {
+      if (composing || event.isComposing) return;
+      if (event.key === "ArrowUp") {
+        if (!history.length) return;
+        event.preventDefault();
+        historyCursor = Math.max(0, historyCursor - 1);
+        input.value = history[historyCursor] ?? "";
+      } else if (event.key === "ArrowDown") {
+        if (!history.length) return;
+        event.preventDefault();
+        historyCursor = Math.min(history.length, historyCursor + 1);
+        input.value = history[historyCursor] ?? "";
+      } else if (event.key === "Tab" && !event.shiftKey) {
+        const match = completeCommand(input.value, commands, meta.routes);
+        if (match) {
+          event.preventDefault();
+          input.value = match;
+        }
+      }
+    });
+  }
+
+  document.addEventListener("astro:page-load", initHeroShell);
+  initHeroShell();
+</script>

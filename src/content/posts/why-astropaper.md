@@ -1,8 +1,13 @@
 ---
 title: 这个博客为什么选 AstroPaper
-description: 从静态生成、单栏排版到 Markdown 写作，记下搭建这个博客时的三个取舍。
+description: 一篇 Markdown 就能发布，首页可以单独改。代价是改一个错字，也得等一次构建。
 pubDatetime: 2026-11-29T00:00:00+08:00
-featured: true
+ogHighlight: AstroPaper · Markdown
+series: { name: 建站笔记, order: 1 }
+related:
+  id: mobile-first-screen
+  reason: 选完主题，手机上却看不到第一篇标题。两张同尺寸截图记下了这次调整。
+featured: false
 tags:
   - 建站笔记
   - Astro
@@ -32,4 +37,4 @@ featured: true
 
 这个选择也让我暂时省去了管理后台。编辑器负责写作，Git 保存修改记录，构建流程负责更新页面和搜索索引。以后回看一次修改，可以同时看到标题怎么变了，以及正文里哪段解释得更清楚了。
 
-本文参考项目内的《静态个人博客项目调研》。有关主题实现与静态输出，可查阅 [AstroPaper 官方仓库](https://github.com/satnaing/astro-paper/tree/v7.2.1) 和 [Astro 内容集合文档](https://docs.astro.build/en/guides/content-collections/)。
+选型时对比过的方案，见[《静态个人博客项目调研》](https://github.com/wumingshi271/Personal-Blog/blob/3a096d76c7be833a07b59b8b0bb49e8d9e55f225/docs/research/STATIC_BLOG_RESEARCH.md)。有关主题实现与静态输出，可查阅 [AstroPaper 官方仓库](https://github.com/satnaing/astro-paper/tree/v7.2.1) 和 [Astro 内容集合文档](https://docs.astro.build/en/guides/content-collections/)。

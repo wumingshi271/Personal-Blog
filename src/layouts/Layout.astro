@@ -11,6 +11,7 @@ type Props = {
   title?: string;
   description?: string;
   ogImage?: string;
+  ogType?: "website" | "article";
   canonicalURL?: string;
 };
 
@@ -20,6 +21,7 @@ const {
   title = site.title,
   description = site.description,
   ogImage = resolveDefaultOgImagePath(config),
+  ogType = "website",
   canonicalURL = new URL(Astro.url.pathname, Astro.site).href,
 } = Astro.props;
 
@@ -32,6 +34,7 @@ const rssHref = getAssetPath("rss.xml");
   dir={site.dir ?? "ltr"}
   lang={Astro.currentLocale ?? site.lang}
   data-theme="dark"
+  data-theme-switch={config.features.lightAndDarkMode ? "" : undefined}
   class="dark overflow-y-scroll motion-safe:scroll-smooth"
 >
   <head>
@@ -39,6 +42,11 @@ const rssHref = getAssetPath("rss.xml");
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href={getAssetPath("favicon.svg")} />
     <link rel="canonical" href={canonicalURL} />
+    <link
+      rel="sitemap"
+      type="application/xml"
+      href={getAssetPath("sitemap-index.xml")}
+    />
     <meta name="generator" content={Astro.generator} />
 
     <!-- Primary meta -->
@@ -49,12 +57,13 @@ const rssHref = getAssetPath("rss.xml");
     <link rel="sitemap" href={getAssetPath("sitemap-index.xml")} />
 
     <!-- Open Graph -->
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={site.title} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalURL} />
     <meta property="og:image" content={socialImageURL} />
+    <meta property="og:image:alt" content={title} />
 
     <!-- Twitter / X -->
     <meta property="twitter:card" content="summary_large_image" />
@@ -62,6 +71,7 @@ const rssHref = getAssetPath("rss.xml");
     <meta property="twitter:title" content={title} />
     <meta property="twitter:description" content={description} />
     <meta property="twitter:image" content={socialImageURL} />
+    <meta property="twitter:image:alt" content={title} />
 
     <!-- RSS autodiscovery -->
     <link
@@ -88,7 +98,10 @@ const rssHref = getAssetPath("rss.xml");
     <!-- Apply a saved light theme before the page is painted. -->
     <script is:inline>
       try {
-        if (localStorage.getItem("theme") === "light") {
+        if (
+          document.documentElement.hasAttribute("data-theme-switch") &&
+          localStorage.getItem("theme") === "light"
+        ) {
           document.documentElement.dataset.theme = "light";
           document.documentElement.classList.remove("dark");
         }
@@ -107,6 +120,9 @@ const rssHref = getAssetPath("rss.xml");
     <slot />
     <script>
       import "@/scripts/theme";
+      import { rememberListing } from "@/scripts/backUrl";
+
+      document.addEventListener("astro:page-load", rememberListing);
     </script>
     <CustomBodyEnd />
   </body>

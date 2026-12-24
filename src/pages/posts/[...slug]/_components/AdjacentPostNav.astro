@@ -3,18 +3,10 @@ import IconArrowLeft from "@/assets/icons/IconArrowLeft.svg";
 import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
 import { getPostUrl } from "@/utils/getPostPaths";
 import { useTranslations } from "@/i18n";
+import type { ReadingNavigation } from "@/utils/readingNavigation";
 import config from "@/config";
 
-type AdjacentPost = {
-  id: string;
-  title: string;
-  filePath: string | undefined;
-} | null;
-
-type Props = {
-  prevPost: AdjacentPost;
-  nextPost: AdjacentPost;
-};
+type Props = Pick<ReadingNavigation, "prevPost" | "nextPost">;
 
 const { prevPost, nextPost } = Astro.props;
 const locale = Astro.currentLocale ?? config.site.lang;
@@ -32,6 +24,9 @@ const t = useTranslations(locale);
         <div>
           <span>{t.post.previousPost}</span>
           <div class="text-accent/85 text-sm">{prevPost.title}</div>
+          {prevPost.reason && (
+            <p class="text-muted-foreground mt-1 text-sm">{prevPost.reason}</p>
+          )}
         </div>
       </a>
     )
@@ -45,6 +40,9 @@ const t = useTranslations(locale);
         <div>
           <span>{t.post.nextPost}</span>
           <div class="text-accent/85 text-sm">{nextPost.title}</div>
+          {nextPost.reason && (
+            <p class="text-muted-foreground mt-1 text-sm">{nextPost.reason}</p>
+          )}
         </div>
         <IconArrowRight class="inline-block flex-none rtl:rotate-180" />
       </a>

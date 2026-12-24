@@ -24,7 +24,9 @@ export default defineConfig({
     mdx(),
     sitemap({
       filter: page =>
-        config.features?.showArchives !== false || !/\/archives\/?$/.test(page),
+        (config.features?.showArchives !== false ||
+          !/\/archives\/?$/.test(page)) &&
+        (config.features?.showShelf !== false || !/\/shelf\/?$/.test(page)),
     }),
     inlineTocDeprecation(),
   ],

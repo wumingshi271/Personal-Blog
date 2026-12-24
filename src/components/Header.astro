@@ -2,14 +2,12 @@
 import { Image } from "astro:assets";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import avatar from "@/assets/opinion.jpg";
-import IconUnderline from "@/assets/icons/IconUnderline.svg";
 import IconMenuDeep from "@/assets/icons/IconMenuDeep.svg";
-import IconArchive from "@/assets/icons/IconArchive.svg";
 import IconSunHigh from "@/assets/icons/IconSunHigh.svg";
 import IconSearch from "@/assets/icons/IconSearch.svg";
 import IconMoon from "@/assets/icons/IconMoon.svg";
 import IconX from "@/assets/icons/IconX.svg";
-import LinkButton from "./LinkButton.astro";
+import CommandPalette from "./CommandPalette.astro";
 import { stripBase, stripLocale } from "@/utils/withBase";
 import { useTranslations } from "@/i18n";
 import config from "@/config";
@@ -34,6 +32,55 @@ const isActive = (path: string) => {
   const pathArray = path.split("/").filter(p => p.trim());
   return currentPath === path || currentPathArray[0] === pathArray[0];
 };
+
+const navItems = [
+  {
+    href: getRelativeLocaleUrl(locale, ""),
+    cmd: "~/",
+    label: t.nav.home,
+    active: currentPath === "/",
+  },
+  {
+    href: getRelativeLocaleUrl(locale, "posts"),
+    cmd: "./posts",
+    label: t.nav.posts,
+    active: isActive("/posts"),
+  },
+  {
+    href: getRelativeLocaleUrl(locale, "tags"),
+    cmd: "./tags",
+    label: t.nav.tags,
+    active: isActive("/tags"),
+  },
+  ...(features.showArchives
+    ? [
+        {
+          href: getRelativeLocaleUrl(locale, "archives"),
+          cmd: "./archives",
+          label: t.nav.archives,
+          active: isActive("/archives"),
+        },
+      ]
+    : []),
+  ...(features.showShelf
+    ? [
+        {
+          href: getRelativeLocaleUrl(locale, "shelf"),
+          cmd: "./shelf",
+          label: t.nav.shelf,
+          active: isActive("/shelf"),
+        },
+      ]
+    : []),
+  {
+    href: getRelativeLocaleUrl(locale, "about"),
+    cmd: "./about",
+    label: t.nav.about,
+    active: isActive("/about"),
+  },
+];
+
+const searchUrl = getRelativeLocaleUrl(locale, "search");
 ---
 
 <a
@@ -45,12 +92,11 @@ const isActive = (path: string) => {
 </a>
 
 <header class="app-layout">
-  <div
-    class="border-border grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-1 border-b py-3 md:grid-cols-[auto_1fr_auto] md:gap-x-4 md:py-5"
-  >
+  <div class="header-row border-border grid items-center gap-x-1 border-b py-3">
     <a
       href={getRelativeLocaleUrl(locale, "")}
-      class="col-start-1 row-start-1 inline-flex min-h-11 w-fit items-center gap-2.5 text-lg leading-none font-semibold whitespace-nowrap max-[22rem]:text-sm md:text-xl"
+      aria-label={`${site.author} · ${t.nav.home}`}
+      class="site-brand inline-flex min-h-11 w-fit max-w-full min-w-0 items-center gap-2.5 text-lg leading-none font-semibold"
     >
       <span class="header-avatar-wrap" aria-hidden="true">
         <Image
@@ -60,120 +106,94 @@ const isActive = (path: string) => {
           height={64}
           widths={[64, 96]}
           format="webp"
+          loading="eager"
           class="header-avatar"
         />
       </span>
-      <span class="mono"
-        ><span class="text-muted-foreground">~/</span>{site.author}{" "}<span
-          class="text-accent">$</span
-        ><span class="cursor-blink" aria-hidden="true">_</span></span
+      <span class="mono truncate"
+        ><span class="brand-path text-muted-foreground">~/</span>{
+          site.author
+        }<span class="brand-prompt text-accent" aria-hidden="true"
+          >{" "}$<span class="cursor-blink">_</span></span
+        ></span
       >
     </a>
+
     <button
       id="menu-btn"
       type="button"
-      class="focus-outline col-start-2 row-start-1 grid size-11 place-items-center md:hidden"
+      class="focus-outline col-start-2 row-start-1 grid size-11 place-items-center"
       aria-label={t.a11y.openMenu}
       aria-expanded="false"
-      aria-controls="menu-items"
+      aria-controls="nav-menu"
       data-label-open={t.a11y.openMenu}
       data-label-close={t.a11y.closeMenu}
     >
-      <IconX id="close-icon" class="hidden" />
+      <IconX id="close-icon" />
       <IconMenuDeep id="menu-icon" />
     </button>
-    <nav
-      id="nav-menu"
-      class="col-span-full row-start-2 md:col-span-1 md:col-start-2 md:row-start-1 md:justify-self-end"
-    >
+
+    <nav id="nav-menu" class="col-span-full row-start-2">
       <ul
         id="menu-items"
-        class="mono [&>li>a]:hover:text-accent border-border mt-3 hidden grid-cols-2 items-center gap-1 border-t pt-3 text-sm md:mt-0 md:flex md:gap-x-3 md:border-0 md:pt-0 md:[&>li]:h-8 [&>li>a]:block [&>li>a]:px-3 [&>li>a]:py-2.5 [&>li>a]:text-center [&>li>a]:font-medium md:[&>li>a]:px-2 md:[&>li>a]:py-1"
+        class="mono border-border mt-3 grid grid-cols-2 items-center gap-1.5 border-t pt-3 text-sm"
       >
-        <li>
-          <a
-            href={getRelativeLocaleUrl(locale, "")}
-            class:list={["nav-link", { "active-nav": currentPath === "/" }]}
-            aria-label={t.nav.home}>~/</a
-          >
-        </li>
-        <li>
-          <a
-            href={getRelativeLocaleUrl(locale, "posts")}
-            class:list={["nav-link", { "active-nav": isActive("/posts") }]}
-            aria-label={t.nav.posts}
-          >
-            ./posts
-          </a>
-        </li>
-        <li>
-          <a
-            href={getRelativeLocaleUrl(locale, "tags")}
-            class:list={["nav-link", { "active-nav": isActive("/tags") }]}
-            aria-label={t.nav.tags}
-          >
-            ./tags
-          </a>
-        </li>
-        <li>
-          <a
-            href={getRelativeLocaleUrl(locale, "about")}
-            class:list={["nav-link", { "active-nav": isActive("/about") }]}
-            aria-label={t.nav.about}
-          >
-            ./about
-          </a>
-        </li>
         {
-          features.showArchives && (
+          navItems.map(item => (
             <li>
-              <LinkButton
-                href={getRelativeLocaleUrl(locale, "archives")}
+              <a
+                href={item.href}
                 class:list={[
-                  "focus-outline md:relative md:size-8",
-                  { "active-nav": isActive("/archives") },
+                  "nav-link hover:text-accent flex flex-col items-center justify-center rounded px-2.5 py-2 font-medium",
+                  { "active-nav": item.active },
                 ]}
-                title={t.nav.archives}
-                aria-label={t.nav.archives}
+                aria-label={item.label}
+                aria-current={item.active ? "location" : undefined}
               >
-                <IconArchive class="hidden md:absolute md:top-1/2 md:left-1/2 md:block md:size-6 md:-translate-x-1/2 md:-translate-y-1/2" />
-                <span class="md:sr-only">{t.nav.archives}</span>
-                {isActive("/archives") && (
-                  <IconUnderline
-                    aria-hidden="true"
-                    class="absolute bottom-0 w-6 scale-125 max-md:hidden"
-                  />
-                )}
-              </LinkButton>
+                <span>{item.cmd}</span>
+                <span class="nav-label text-muted-foreground mt-0.5 text-[0.7rem] font-normal">
+                  {item.label}
+                </span>
+              </a>
             </li>
-          )
+          ))
         }
         {
           features.search !== false && (
-            <li>
-              <LinkButton
-                href={getRelativeLocaleUrl(locale, "search")}
+            <li class="mobile-search">
+              <a
+                href={searchUrl}
                 class:list={[
-                  "focus-outline md:relative md:size-8",
+                  "nav-link hover:text-accent flex flex-col items-center justify-center rounded px-2.5 py-2 font-medium",
                   { "active-nav": isActive("/search") },
                 ]}
-                title={t.nav.search}
                 aria-label={t.nav.search}
+                aria-current={isActive("/search") ? "page" : undefined}
               >
-                <IconSearch class="hidden md:absolute md:top-1/2 md:left-1/2 md:block md:size-6 md:-translate-x-1/2 md:-translate-y-1/2" />
-                <span class="md:sr-only">{t.nav.search}</span>
-                {isActive("/search") && (
-                  <IconUnderline
-                    aria-hidden="true"
-                    class="absolute bottom-0 w-6 scale-125 max-md:hidden"
-                  />
-                )}
-              </LinkButton>
+                <span>./search</span>
+                <span class="text-muted-foreground mt-0.5 text-[0.7rem] font-normal">
+                  {t.nav.search}
+                </span>
+              </a>
             </li>
           )
         }
       </ul>
     </nav>
+
+    <a
+      href={features.search !== false
+        ? searchUrl
+        : getRelativeLocaleUrl(locale, "posts")}
+      data-open-cmdk
+      class="cmdk-trigger mono focus-outline col-start-3 row-start-1 inline-flex size-9 items-center justify-center gap-1.5 rounded-full text-xs"
+      title="打开命令面板与搜索 (Ctrl+K)"
+      aria-label="打开命令面板与搜索"
+    >
+      <IconSearch class="size-4.5" aria-hidden="true" />
+      <kbd aria-hidden="true">Ctrl K</kbd>
+    </a>
+
     {
       features.lightAndDarkMode && (
         <button
@@ -183,7 +203,7 @@ const isActive = (path: string) => {
           aria-label="深色模式"
           aria-checked="true"
           title={t.a11y.toggleTheme}
-          class="theme-switch focus-outline col-start-3 row-start-1 grid min-h-11 place-items-center rounded-full"
+          class="theme-switch focus-outline col-start-4 row-start-1 grid min-h-11 place-items-center rounded-full"
         >
           <span class="theme-track" aria-hidden="true">
             <span class="theme-sun">
@@ -199,7 +219,141 @@ const isActive = (path: string) => {
   </div>
 </header>
 
+<CommandPalette />
+
 <style>
+  header {
+    container: site-header / inline-size;
+  }
+  .header-row {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+  }
+  #nav-menu,
+  .cmdk-trigger kbd,
+  #menu-btn[aria-expanded="false"] #close-icon,
+  #menu-btn[aria-expanded="true"] #menu-icon {
+    display: none;
+  }
+  #menu-btn[aria-expanded="true"] + #nav-menu {
+    display: block;
+  }
+  /* Measure the space inside the page gutters, including on wide screens. */
+  @container site-header (width < 25rem) {
+    .site-brand {
+      font-size: 0.9375rem;
+    }
+    .brand-prompt {
+      display: none;
+    }
+  }
+  @container site-header (width < 21.375rem) {
+    .site-brand {
+      font-size: 0.875rem;
+      gap: 0.375rem;
+    }
+    .brand-path {
+      display: none;
+    }
+  }
+  @container site-header (width < 18.875rem) {
+    .header-avatar-wrap {
+      display: none;
+    }
+  }
+  /* At high text zoom give the controls their own line. */
+  @container site-header (width < 17rem) {
+    .header-row {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      justify-items: center;
+      column-gap: 0;
+    }
+    .site-brand {
+      grid-column: 1 / -1;
+    }
+    #menu-btn,
+    .cmdk-trigger,
+    .theme-switch {
+      grid-column: auto;
+      grid-row: 2;
+    }
+    .theme-switch .theme-track {
+      --slot: 1.125rem;
+    }
+    #nav-menu {
+      grid-row: 3;
+      width: 100%;
+    }
+    #menu-items {
+      grid-template-columns: 1fr;
+    }
+  }
+  @container site-header (width >= 44rem) {
+    .header-row {
+      padding-block: 1.25rem;
+      column-gap: 0.5rem;
+    }
+    .site-brand {
+      font-size: 1rem;
+      gap: 0.375rem;
+    }
+    .brand-prompt,
+    #menu-btn,
+    .mobile-search,
+    .nav-label {
+      display: none;
+    }
+    #nav-menu {
+      display: block;
+      grid-area: 1 / 2;
+    }
+    #menu-items {
+      display: flex;
+      gap: 0.125rem;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    .nav-link {
+      display: inline-block;
+      padding: 0.25rem;
+      white-space: nowrap;
+    }
+  }
+  @container site-header (width >= 54rem) {
+    .header-row {
+      column-gap: 0.75rem;
+    }
+    .site-brand {
+      font-size: 1.25rem;
+      gap: 0.625rem;
+    }
+    .brand-prompt,
+    .cmdk-trigger kbd {
+      display: inline;
+    }
+    #menu-items {
+      gap: 0.375rem;
+    }
+    .nav-link {
+      padding-inline: 0.3125rem;
+    }
+    .cmdk-trigger {
+      width: auto;
+      height: 2rem;
+      padding-inline: 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: 0.375rem;
+      background: var(--surface);
+    }
+  }
+  .cmdk-trigger {
+    border-color: var(--border);
+    color: var(--muted-foreground);
+  }
+  .cmdk-trigger:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
   .theme-track {
     --slot: 1.625rem;
     position: relative;
@@ -250,25 +404,33 @@ const isActive = (path: string) => {
 <script>
   function toggleNav() {
     const menuBtn = document.querySelector<HTMLButtonElement>("#menu-btn");
-    const menuItems = document.querySelector("#menu-items");
-    const menuIcon = document.querySelector("#menu-icon");
-    const closeIcon = document.querySelector("#close-icon");
-
-    if (!menuBtn || !menuItems || !menuIcon || !closeIcon) return;
+    const trigger = document.querySelector<HTMLElement>("[data-open-cmdk]");
+    if (trigger && /Mac|iPhone|iPad|iPod/.test(navigator.platform)) {
+      const key = trigger.querySelector("kbd");
+      if (key) key.textContent = "⌘ K";
+      trigger.title = trigger.title.replace("Ctrl+", "⌘");
+    }
+    if (!menuBtn) return;
 
     const openLabel = menuBtn.dataset.labelOpen ?? "Open menu";
     const closeLabel = menuBtn.dataset.labelClose ?? "Close menu";
 
+    function setExpanded(open: boolean) {
+      menuBtn?.setAttribute("aria-expanded", String(open));
+      menuBtn?.setAttribute("aria-label", open ? closeLabel : openLabel);
+    }
     menuBtn.addEventListener("click", () => {
-      const openMenu = menuBtn.getAttribute("aria-expanded") === "true";
-
-      menuBtn.setAttribute("aria-expanded", openMenu ? "false" : "true");
-      menuBtn.setAttribute("aria-label", openMenu ? openLabel : closeLabel);
-
-      menuItems.classList.toggle("hidden");
-      menuItems.classList.toggle("grid");
-      menuIcon.classList.toggle("hidden");
-      closeIcon.classList.toggle("hidden");
+      setExpanded(menuBtn.getAttribute("aria-expanded") !== "true");
+    });
+    menuBtn.closest("header")?.addEventListener("keydown", event => {
+      if (
+        event.key === "Escape" &&
+        menuBtn.getAttribute("aria-expanded") === "true" &&
+        menuBtn.offsetWidth
+      ) {
+        setExpanded(false);
+        menuBtn.focus();
+      }
     });
   }
 

@@ -1,0 +1,74 @@
+[data-screen-comparison] {
+  margin-block: 1.75rem;
+}
+
+[data-screen-comparison] .table-wrapper {
+  margin-block: 0;
+}
+
+[data-screen-comparison] table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+[data-screen-comparison] img {
+  width: 100%;
+  height: auto;
+  margin-block: 0;
+}
+
+[data-screen-comparison] tbody tr:last-child td {
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.comparison-switch {
+  display: none;
+}
+
+/* Keep both columns in print, on wide screens, and without JavaScript. */
+@media screen and (max-width: 48rem) {
+  [data-screen-comparison][data-view] {
+    max-width: 390px;
+    margin-inline: auto;
+  }
+
+  .comparison-switch {
+    display: flex;
+    gap: 0.25rem;
+    margin-bottom: 0.75rem;
+    padding: 0.25rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0.65rem;
+  }
+
+  .comparison-switch button {
+    flex: 1;
+    min-height: 2.75rem;
+    color: var(--muted-foreground);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    border-radius: 0.4rem;
+  }
+
+  .comparison-switch [aria-pressed="true"] {
+    color: var(--accent-foreground);
+    background: var(--accent);
+  }
+
+  [data-screen-comparison][data-view] thead,
+  [data-screen-comparison][data-view="before"] td:last-child,
+  [data-screen-comparison][data-view="after"] td:first-child {
+    display: none;
+  }
+
+  [data-screen-comparison][data-view] td {
+    border: 0;
+    padding: 0;
+  }
+
+  [data-screen-comparison][data-view] tbody tr:last-child td {
+    padding-block-start: 0.5rem;
+  }
+}

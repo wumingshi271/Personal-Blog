@@ -15,21 +15,29 @@ const items = buildTocTree(headings);
 
 {
   hasToc(headings) && (
-    <aside class="toc-side" data-pagefind-ignore>
-      <a href="#article" class="toc-skip">
-        {t.a11y.skipTableOfContents}
-      </a>
-      <nav aria-labelledby="toc-side-label" data-toc-nav>
-        <h2 id="toc-side-label" class="toc-label">
-          {label}
-        </h2>
-        <TocList items={items} />
-        <button type="button" class="toc-back-to-top" data-back-to-top>
-          <IconArrowNarrowUp class="size-4" aria-hidden="true" />
-          {t.post.backToTop}
-        </button>
-      </nav>
-    </aside>
+    <>
+      <details class="toc-mobile" data-pagefind-ignore>
+        <summary id="article-toc">本文目录 · {items.length} 节</summary>
+        <nav aria-label={label} data-toc-nav>
+          <TocList items={items} />
+        </nav>
+      </details>
+      <aside class="toc-side" data-pagefind-ignore>
+        <a href="#article" class="toc-skip">
+          {t.a11y.skipTableOfContents}
+        </a>
+        <nav aria-labelledby="toc-side-label" data-toc-nav>
+          <h2 id="toc-side-label" class="toc-label">
+            {label}
+          </h2>
+          <TocList items={items} />
+          <button type="button" class="toc-back-to-top" data-back-to-top>
+            <IconArrowNarrowUp class="size-4" aria-hidden="true" />
+            {t.post.backToTop}
+          </button>
+        </nav>
+      </aside>
+    </>
   )
 }
 
@@ -101,13 +109,42 @@ const items = buildTocTree(headings);
     const backToTop = document.querySelector(".toc-side [data-back-to-top]");
     const scrollToTop = () => scrollTo(0, 0);
 
+    const mobileToc = document.querySelector<HTMLDetailsElement>(".toc-mobile");
+    const onMobileTocClick = (event: MouseEvent) => {
+      if (
+        !mobileToc?.open ||
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey ||
+        !(event.target instanceof Element)
+      )
+        return;
+      const link = event.target.closest<HTMLAnchorElement>("a[href^='#']");
+      if (!link) return;
+      mobileToc.open = false;
+
+      // Let Astro manage new fragments. Re-selecting the current one may not navigate.
+      if (link.hash !== location.hash) return;
+      const heading = document.getElementById(
+        decodeURIComponent(link.hash.slice(1))
+      );
+      if (!heading?.matches(":target")) return;
+      event.preventDefault();
+      heading.scrollIntoView();
+    };
+
     backToTop?.addEventListener("click", scrollToTop);
+    mobileToc?.addEventListener("click", onMobileTocClick);
     addEventListener("scroll", schedule, { passive: true });
     addEventListener("resize", schedule);
     update();
 
     cleanup = () => {
       backToTop?.removeEventListener("click", scrollToTop);
+      mobileToc?.removeEventListener("click", onMobileTocClick);
       removeEventListener("scroll", schedule);
       removeEventListener("resize", schedule);
       cancelAnimationFrame(frame);
@@ -123,6 +160,39 @@ const items = buildTocTree(headings);
     position: relative;
   }
 
+  .toc-mobile {
+    display: none;
+    margin-block-end: 1.5rem;
+    border-block: 1px dashed var(--color-border);
+  }
+  .toc-mobile summary {
+    padding-block: 0.7rem;
+    color: var(--color-accent);
+    cursor: pointer;
+  }
+  .toc-mobile nav {
+    margin-block-end: 0.75rem;
+    padding-inline-start: 0.75rem;
+  }
+  .toc-mobile ol {
+    padding-inline-start: 0.75rem;
+  }
+  .toc-mobile nav a {
+    display: inline-block;
+    padding-block: 0.35rem;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 54rem) {
+    .toc-mobile {
+      display: block;
+    }
+  }
+  @media (54rem < width < 80rem) {
+    .post-body:not([data-has-floating-toc]) .toc-mobile {
+      display: block;
+    }
+  }
+
   /* ---- list look (side, popover) ---- */
   :is(.toc-side, .toc-popover) ol {
     list-style: none;
@@ -130,7 +200,7 @@ const items = buildTocTree(headings);
     padding-inline-start: 1rem;
   }
   :is(.toc-side, .toc-popover) ol ol {
-    color: color-mix(in oklab, var(--color-foreground) 80%, transparent);
+    color: var(--muted-foreground);
   }
   :is(.toc-side, .toc-popover) li {
     margin-block: 0.375rem;

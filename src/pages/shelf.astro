@@ -1,0 +1,576 @@
+---
+import { getRelativeLocaleUrl } from "astro:i18n";
+import { getCollection } from "astro:content";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Breadcrumb from "@/components/Breadcrumb.astro";
+import Main from "@/components/Main.astro";
+import Footer from "@/components/Footer.astro";
+import TerminalWindow from "@/components/TerminalWindow.astro";
+import GameDashboardSlot from "@/custom/GameDashboardSlot.astro";
+import {
+  SHELF_CATEGORY_META,
+  SHELF_ITEMS,
+  SHELF_STATUS_META,
+  formatProgressBar,
+  formatProgressText,
+  type ShelfCategory,
+  type ShelfStatus,
+} from "@/data/shelf";
+import { useTranslations } from "@/i18n";
+import { PROJECTS } from "@/data/projects";
+import { getPostUrl } from "@/utils/getPostPaths";
+import { getSortedPosts } from "@/utils/getSortedPosts";
+import { filterShelf } from "@/utils/shelfFilters";
+import config from "@/config";
+
+const locale = Astro.currentLocale ?? config.site.lang;
+const notFoundUrl = getRelativeLocaleUrl(locale, "404");
+if (!config.features.showShelf && notFoundUrl) {
+  return Astro.rewrite(notFoundUrl);
+}
+
+const t = useTranslations(locale);
+
+const totals = filterShelf(SHELF_ITEMS);
+const categories = Object.keys(SHELF_CATEGORY_META) as ShelfCategory[];
+const statuses = (Object.keys(SHELF_STATUS_META) as ShelfStatus[]).filter(
+  status => totals.statuses.has(status)
+);
+const units = { anime: "部动画", game: "款游戏", book: "本书" };
+const aboutUrl = getRelativeLocaleUrl(locale, "about");
+const posts = getSortedPosts(await getCollection("posts"));
+---
+
+<Layout
+  title={`${t.pages.shelfTitle} | ${config.site.title}`}
+  description={t.pages.shelfDesc}
+>
+  <Header />
+  <Breadcrumb />
+
+  <Main pageTitle={t.pages.shelfTitle} pageDesc={t.pages.shelfDesc}>
+    {
+      config.features.gameDashboard.enabled &&
+        config.features.gameDashboard.showOnShelf && (
+          <GameDashboardSlot config={config.features.gameDashboard} />
+        )
+    }
+    <TerminalWindow title="shelf.db — ACG × CS archive" class="mb-6">
+      <div class="mono space-y-2 text-xs sm:text-sm">
+        <p>
+          <span class="ps1" aria-hidden="true">$</span>{" "}
+          <span class="text-muted-foreground">cat shelf.stats</span>
+        </p>
+        <div class="shelf-stats-grid">
+          <span>
+            total: <strong class="text-foreground">{SHELF_ITEMS.length}</strong>
+          </span>
+          {
+            categories.map(cat => (
+              <span>
+                <span style={`color: ${SHELF_CATEGORY_META[cat].color}`}>
+                  {SHELF_CATEGORY_META[cat].cmd}
+                </span>
+                :{" "}
+                <strong class="text-foreground">
+                  {totals.categories.get(cat) ?? 0}
+                </strong>
+              </span>
+            ))
+          }
+          {
+            statuses.map(status => (
+              <span>
+                {SHELF_STATUS_META[status].badge.toLowerCase()}:{" "}
+                <strong class={`status-${status}`}>
+                  {totals.statuses.get(status)}
+                </strong>
+              </span>
+            ))
+          }
+        </div>
+      </div>
+    </TerminalWindow>
+
+    <div class="shelf-filters mono" role="region" aria-label="筛选书影音游条目">
+      <div class="filter-group" role="group" aria-label="按类别筛选">
+        <button
+          type="button"
+          class="filter-btn"
+          data-filter-cat="all"
+          aria-pressed="true"
+        >
+          ./all (<span data-count>{SHELF_ITEMS.length}</span>)
+        </button>
+        {
+          categories.map(cat => (
+            <button
+              type="button"
+              class="filter-btn"
+              data-filter-cat={cat}
+              data-unit={units[cat]}
+              data-total={totals.categories.get(cat) ?? 0}
+              aria-pressed="false"
+            >
+              ./{SHELF_CATEGORY_META[cat].cmd} (
+              <span data-count>{totals.categories.get(cat) ?? 0}</span>)
+            </button>
+          ))
+        }
+      </div>
+
+      <div class="filter-group" role="group" aria-label="按状态筛选">
+        <button
+          type="button"
+          class="filter-btn"
+          data-filter-status="all"
+          aria-pressed="true"
+        >
+          全部状态 (<span data-count>{SHELF_ITEMS.length}</span>)
+        </button>
+        {
+          statuses.map(st => (
+            <button
+              type="button"
+              class="filter-btn"
+              data-filter-status={st}
+              aria-pressed="false"
+            >
+              {SHELF_STATUS_META[st].label} (
+              <span data-count>{totals.statuses.get(st) ?? 0}</span>)
+            </button>
+          ))
+        }
+      </div>
+    </div>
+
+    <p
+      id="shelf-count-hint"
+      class="mono text-muted-foreground mb-4 text-xs"
+      aria-live="polite"
+    >
+      // 当前显示 {SHELF_ITEMS.length} / {SHELF_ITEMS.length} 条记录
+    </p>
+
+    <ul id="shelf-grid" class="shelf-grid">
+      {
+        SHELF_ITEMS.map(item => {
+          const catMeta = SHELF_CATEGORY_META[item.category];
+          const statusMeta = SHELF_STATUS_META[item.status];
+          const bar = formatProgressBar(item.progress, item.total);
+          const progressText = formatProgressText(item);
+          const project = PROJECTS.find(entry => entry.shelfId === item.id);
+          const post = project?.postId
+            ? posts.find(entry => entry.id === project.postId)
+            : undefined;
+          return (
+            <li
+              id={`shelf-${item.id}`}
+              tabindex="-1"
+              class="shelf-card"
+              data-category={item.category}
+              data-status={item.status}
+              style={`--cat-color: ${catMeta.color}`}
+            >
+              <div class="shelf-card-head mono">
+                <span class="shelf-cat-tag">
+                  [{catMeta.cmd.toUpperCase()}] {catMeta.label}
+                </span>
+                <span class:list={["shelf-status", `status-${item.status}`]}>
+                  {statusMeta.badge} · {statusMeta.label}
+                </span>
+              </div>
+
+              <h2 class="shelf-title">
+                {item.url ? (
+                  <a
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="hover:text-accent hover:underline"
+                  >
+                    {item.title} <span aria-hidden="true">↗</span>
+                  </a>
+                ) : (
+                  item.title
+                )}
+              </h2>
+
+              {item.originalTitle && (
+                <p class="shelf-orig mono">{item.originalTitle}</p>
+              )}
+
+              <div class="shelf-progress mono">
+                {bar && (
+                  <span class="shelf-bar" aria-hidden="true">
+                    {bar}
+                  </span>
+                )}
+                <span class="shelf-progress-text">{progressText}</span>
+                {item.rating !== undefined && (
+                  <span class="shelf-rating">★ {item.rating}/10</span>
+                )}
+              </div>
+
+              <p class="shelf-note">{item.note}</p>
+              {project && (
+                <div class="text-accent flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                  <a
+                    class="hover:underline"
+                    href={`${aboutUrl}#project-${project.id}`}
+                  >
+                    看 {project.name} 项目 →
+                  </a>
+                  {post && (
+                    <a
+                      class="hover:underline"
+                      href={getPostUrl(post.id, post.filePath, locale)}
+                    >
+                      {project.postLabel ?? "阅读复盘"} →
+                    </a>
+                  )}
+                </div>
+              )}
+
+              <div class="shelf-card-foot mono">
+                <div class="shelf-tags">
+                  {item.tags.map(tag => (
+                    <span>#{tag}</span>
+                  ))}
+                </div>
+                <time class="shelf-updated">{item.updatedAt}</time>
+              </div>
+            </li>
+          );
+        })
+      }
+    </ul>
+
+    <div
+      id="shelf-empty"
+      class="mono text-muted-foreground border-border my-8 rounded-md border border-dashed p-6 text-center text-sm"
+      hidden
+    >
+      <p>当前筛选条件下没有记录。</p>
+      <div class="mt-3 flex flex-wrap justify-center gap-2">
+        <button
+          type="button"
+          class="filter-btn"
+          id="shelf-category-reset"
+          hidden>查看该分类</button
+        >
+        <button type="button" class="filter-btn" id="shelf-reset"
+          >清空筛选</button
+        >
+      </div>
+    </div>
+  </Main>
+
+  <Footer />
+</Layout>
+
+<script>
+  import { rememberListing } from "@/scripts/backUrl";
+  import { filterShelf } from "@/utils/shelfFilters";
+
+  function initShelfFilter() {
+    const grid = document.getElementById("shelf-grid");
+    const empty = document.getElementById("shelf-empty");
+    const hint = document.getElementById("shelf-count-hint");
+    const resetStatus = document.getElementById("shelf-category-reset");
+    const reset = document.getElementById("shelf-reset");
+    if (!grid || grid.dataset.wired || !resetStatus || !reset) return;
+    grid.dataset.wired = "true";
+
+    const cards = Array.from(
+      grid.querySelectorAll<HTMLElement>(".shelf-card"),
+      el => ({
+        el,
+        category: el.dataset.category!,
+        status: el.dataset.status!,
+      })
+    );
+    const catButtons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>("[data-filter-cat]")
+    );
+    const statusButtons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>("[data-filter-status]")
+    );
+
+    const params = new URLSearchParams(window.location.search);
+    let activeCat = params.get("cat") ?? "all";
+    let activeStatus = params.get("status") ?? "all";
+
+    if (!catButtons.some(btn => btn.dataset.filterCat === activeCat)) {
+      activeCat = "all";
+    }
+    if (!statusButtons.some(btn => btn.dataset.filterStatus === activeStatus)) {
+      activeStatus = "all";
+    }
+
+    function updateButton(btn: HTMLButtonElement, pressed: boolean, count = 0) {
+      btn.setAttribute("aria-pressed", String(pressed));
+      const number = btn.querySelector("[data-count]");
+      if (number) number.textContent = String(count);
+    }
+
+    function applyFilter(clearAnchor = true) {
+      const gameSlot = document.querySelector<HTMLElement>(
+        "[data-game-dashboard-slot]"
+      );
+      if (gameSlot) {
+        gameSlot.hidden = activeCat !== "all" && activeCat !== "game";
+      }
+      const { visible, categories, statuses } = filterShelf(
+        cards,
+        activeCat,
+        activeStatus
+      );
+      for (const card of cards) {
+        card.el.hidden = !visible.has(card);
+      }
+
+      for (const btn of catButtons) {
+        const cat = btn.dataset.filterCat!;
+        updateButton(btn, cat === activeCat, categories.get(cat));
+      }
+      for (const btn of statusButtons) {
+        const status = btn.dataset.filterStatus!;
+        updateButton(btn, status === activeStatus, statuses.get(status));
+      }
+
+      if (empty) empty.hidden = visible.size > 0;
+      const selected = catButtons.find(
+        btn => btn.dataset.filterCat === activeCat
+      );
+      if (resetStatus && selected) {
+        const { total, unit } = selected.dataset;
+        resetStatus.hidden = !(Number(total) > 0 && unit);
+        if (!resetStatus.hidden)
+          resetStatus.textContent = `查看这 ${total} ${unit}`;
+      }
+      if (hint) {
+        hint.textContent = `// 当前显示 ${visible.size} / ${cards.length} 条记录`;
+      }
+
+      const url = new URL(location.href);
+      if (activeCat === "all") url.searchParams.delete("cat");
+      else url.searchParams.set("cat", activeCat);
+      if (activeStatus === "all") url.searchParams.delete("status");
+      else url.searchParams.set("status", activeStatus);
+      if (clearAnchor) url.hash = "";
+      if (url.href !== location.href) {
+        history.replaceState(history.state, "", url);
+        rememberListing();
+      }
+    }
+
+    catButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeCat = btn.dataset.filterCat ?? "all";
+        applyFilter();
+      });
+    });
+
+    statusButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeStatus = btn.dataset.filterStatus ?? "all";
+        applyFilter();
+      });
+    });
+
+    resetStatus.addEventListener("click", () => {
+      activeStatus = "all";
+      applyFilter();
+      statusButtons[0]?.focus();
+    });
+    reset.addEventListener("click", () => {
+      activeCat = activeStatus = "all";
+      applyFilter();
+      catButtons[0]?.focus();
+    });
+
+    // An old bookmark may refer to an item whose status has since changed.
+    const target = cards.find(
+      card => location.hash === "#" + encodeURIComponent(card.el.id)
+    );
+    if (target && activeCat !== "all") activeCat = target.category;
+    if (target && activeStatus !== "all") activeStatus = target.status;
+    applyFilter(false);
+    target?.el.scrollIntoView({ block: "start" });
+  }
+
+  document.addEventListener("astro:page-load", initShelfFilter);
+  initShelfFilter();
+</script>
+
+<style>
+  .shelf-stats-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 1.2rem;
+    padding-left: 1.15rem;
+    color: var(--muted-foreground);
+  }
+
+  .shelf-filters {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    margin-bottom: 1rem;
+  }
+
+  .filter-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .filter-btn {
+    padding: 0.32rem 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: 0.35rem;
+    background: var(--surface);
+    color: var(--muted-foreground);
+    font-size: 0.8rem;
+    transition:
+      border-color 140ms ease,
+      color 140ms ease,
+      background-color 140ms ease;
+  }
+
+  .filter-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .filter-btn[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+    color: var(--foreground);
+  }
+
+  .shelf-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+    gap: 1rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .shelf-card {
+    scroll-margin-top: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--cat-color, var(--accent));
+    border-radius: 0.55rem;
+    background: var(--surface);
+  }
+
+  .shelf-card[hidden] {
+    display: none;
+  }
+
+  .shelf-card:target {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .shelf-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.74rem;
+  }
+
+  .shelf-cat-tag {
+    color: var(--cat-color, var(--accent));
+    font-weight: 600;
+  }
+
+  .shelf-status {
+    padding: 0.08rem 0.45rem;
+    border-radius: 0.25rem;
+    border: 1px solid var(--border);
+    color: var(--muted-foreground);
+  }
+
+  .status-doing {
+    color: var(--syntax-green);
+    border-color: color-mix(in srgb, var(--syntax-green) 45%, var(--border));
+  }
+
+  .status-done {
+    color: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  }
+
+  .shelf-title {
+    font-size: 1.12rem;
+    font-weight: 650;
+    line-height: 1.35;
+    color: var(--foreground);
+  }
+
+  .shelf-orig {
+    margin-top: -0.35rem;
+    font-size: 0.76rem;
+    color: var(--muted-foreground);
+  }
+
+  .shelf-progress {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.65rem;
+    padding: 0.4rem 0.6rem;
+    border-radius: 0.35rem;
+    background: var(--background);
+    font-size: 0.78rem;
+  }
+
+  .shelf-bar {
+    color: var(--cat-color, var(--accent));
+    letter-spacing: -0.04em;
+  }
+
+  .shelf-progress-text {
+    color: var(--foreground);
+  }
+
+  .shelf-rating {
+    margin-inline-start: auto;
+    color: var(--syntax-yellow);
+    font-weight: 600;
+  }
+
+  .shelf-note {
+    flex: 1;
+    font-size: 0.9rem;
+    line-height: 1.65;
+    color: var(--muted-foreground);
+  }
+
+  .shelf-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px dashed var(--border);
+    font-size: 0.74rem;
+    color: var(--muted-foreground);
+  }
+
+  .shelf-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.55rem;
+  }
+</style>

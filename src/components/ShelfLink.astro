@@ -1,0 +1,24 @@
+---
+import { getRelativeLocaleUrl } from "astro:i18n";
+import config from "@/config";
+import { resolveShelfLink } from "@/data/shelf";
+
+type Props = { id: string };
+
+const { id } = Astro.props;
+const locale = Astro.currentLocale ?? config.site.lang;
+const shelfUrl = config.features.showShelf
+  ? getRelativeLocaleUrl(locale, "shelf")
+  : undefined;
+const href = resolveShelfLink(shelfUrl, id);
+---
+
+{
+  href ? (
+    <a {href}>
+      <slot />
+    </a>
+  ) : (
+    <slot />
+  )
+}
