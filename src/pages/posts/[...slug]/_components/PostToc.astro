@@ -119,12 +119,21 @@ const items = buildTocTree(headings);
         event.metaKey ||
         event.shiftKey ||
         event.altKey ||
-        !(event.target instanceof Element) ||
-        !event.target.closest("a[href^='#']")
+        !(event.target instanceof Element)
       )
         return;
-      // Collapse before Astro handles the link, including :target and history.
+      const link = event.target.closest<HTMLAnchorElement>("a[href^='#']");
+      if (!link) return;
       mobileToc.open = false;
+
+      // Let Astro manage new fragments. Re-selecting the current one may not navigate.
+      if (link.hash !== location.hash) return;
+      const heading = document.getElementById(
+        decodeURIComponent(link.hash.slice(1))
+      );
+      if (!heading?.matches(":target")) return;
+      event.preventDefault();
+      heading.scrollIntoView();
     };
 
     backToTop?.addEventListener("click", scrollToTop);
